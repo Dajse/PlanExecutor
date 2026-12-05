@@ -89,7 +89,7 @@ flowchart TD
 
 ```mermaid
 graph LR
-    CLI["CLI / menu_proyectos.sh"] --> MAIN["main.py\n(Orquestador)"]
+    CLI["CLI / plan_executor.sh"] --> MAIN["main.py\n(Orquestador)"]
     MAIN --> YAML["Plan.yml\n(Configuración)"]
     MAIN --> GENCSV["GenertateCSVv1_PRD.py\n(Ejecutor SQL)"]
     MAIN --> BDWRAP["BD_SQL_Executor.py\n(Wrapper)"]

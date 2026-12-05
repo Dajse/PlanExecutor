@@ -59,7 +59,7 @@ fi
 
 echo ""
 echo "   💡 NOTA: Para probar el menú interactivo manualmente, ejecuta:"
-echo "      ./menu_proyectos.sh"
+echo "      ./plan_executor.sh"
 echo "   (Durante la ejecución de los procesos simulados arriba)"
 
 echo ""

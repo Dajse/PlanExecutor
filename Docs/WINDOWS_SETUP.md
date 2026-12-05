@@ -9,7 +9,7 @@
 4. Dependencias Python:
    `pip install -r requirements.txt`
 5. Opcional: **Git for Windows** (incluye Git Bash) si algún paso `shell` usa
-   `bash`/`zsh`, o si quieres usar `menu_proyectos.sh` y los `tools/*.sh`.
+   `bash`/`zsh`, o si quieres usar `plan_executor.sh` y los `tools/*.sh`.
 
 ## Ejecución
 
@@ -50,7 +50,7 @@ Ejemplo:
 
 ## Notas
 
-- Los scripts `menu_proyectos.sh` y `tools/*.sh` siguen siendo Bash: en Windows
+- Los scripts `plan_executor.sh` y `tools/*.sh` siguen siendo Bash: en Windows
   se usan desde Git Bash.
 - La detección de procesos concurrentes usa `psutil` si está instalado
   (`pip install psutil`); si no, aproxima con `tasklist`.

@@ -21,6 +21,9 @@ CYAN='\033[0;36m'
 PURPLE='\033[0;35m'
 NC='\033[0m' # No Color
 
+source myenv3.12/bin/activate
+
+
 # Función para mostrar el header
 show_header() {
     echo -e "${BLUE}╔══════════════════════════════════════════════════╗${NC}"

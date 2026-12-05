@@ -31,7 +31,7 @@ source myenv3.12/Scripts/activate      # Git Bash en Windows
 ## Uso
 
 ```bash
-bash menu_proyectos.sh
+bash plan_executor.sh
 ```
 
 El menú lista los proyectos de `workspace/`, ejecuta sus pasos y genera

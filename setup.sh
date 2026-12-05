@@ -18,7 +18,7 @@ else
 fi
 pip install -r requirements.txt
 
-# OpenSSL para el driver ODBC (macOS): misma receta que menu_proyectos.sh
+# OpenSSL para el driver ODBC (macOS): misma receta que plan_executor.sh
 # y SQLPlanLab/launch.sh; el chequeo hijo la hereda.
 if [ "$(uname)" = "Darwin" ]; then
     if [ -d "/opt/homebrew/opt/openssl@3/lib" ]; then
