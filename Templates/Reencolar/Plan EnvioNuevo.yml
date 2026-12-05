@@ -1,0 +1,39 @@
+TK: EJEMPLO-00000
+Pasos:
+  Paso1:
+    - Tipo: sql
+    - Ejecutar: si
+    - Servidor: ejemplosql-prod01.database.windows.net
+    - BaseDatos: ejemplodb-prod01
+    - Ruta: 1-Actualizacion-payload
+    - Archivos: All
+    - TipoQuery: simplequery
+    - SubtipoQuery: noSelect
+  Paso2:
+    - Tipo: python
+    - Script: '~/Tools/Reencolamiento/src/SendNewMsgQueue_FromTxt.py'
+    - Argumentos: --file_in {workspace}/2-Lista-payload-reecolamiento.txt
+  Paso2:
+    - Tipo: python
+    - Script: '../Reencolamiento/src/SendNewMsgQueue_FromTxt.py'
+    - Argumentos: --file_in {workspace}/2-Lista-payload-reecolamiento.txt
+  Paso3:
+    - Tipo: sql
+    - Ejecutar: si
+    - Servidor: ejemplosql2-prod01.database.windows.net
+    - BaseDatos: ejemplodb2-prod01
+    - Ruta: .
+    - Archivos: 
+      - 3-Ratificacion_Reencolamiento.sql
+    - TipoQuery: multiquery
+    - SubtipoQuery: select
+  Paso4:
+    - Tipo: sql
+    - Ejecutar: si
+    - Servidor: ejemplosql2-prod01.database.windows.net
+    - BaseDatos: ejemplodb2-prod01
+    - Ruta: .
+    - Archivos: 
+      - 4-SQL_exec_cobranza_cloud.sql
+    - TipoQuery: multiquery
+    - SubtipoQuery: select

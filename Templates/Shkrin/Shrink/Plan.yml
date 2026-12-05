@@ -1,0 +1,106 @@
+TK: EJEMPLO-00000
+Pasos:
+  Paso1:
+    - Servidor: ejemplosql2-prod01.database.windows.net
+    - BaseDatos: ejemplodb2-prod01
+    - Ruta: .
+    - Archivos: 
+      - 1.informacion.sql
+    - Tipo: simplequery
+    - Subtipo: select
+    - Extension: csv
+    
+  Paso2:
+    - Servidor: ejemplosql2-prod01.database.windows.net
+    - BaseDatos: ejemplodb2-prod01
+    - Ruta: .
+    - Archivos:
+      - 2.usp_IncrementalShrink.sql
+    - Tipo: simplequery
+    - Subtipo: noSelect
+    
+  Paso3:
+    - Servidor: ejemplosql2-prod01.database.windows.net
+    - BaseDatos: ejemplodb2-prod01
+    - Ruta: .
+    - Archivos:
+      - 3.0.Part1.sql
+    - Tipo: simplequery
+    - Subtipo: noSelect
+    
+  Paso3.1:
+    - Servidor: ejemplosql2-prod01.database.windows.net
+    - BaseDatos: ejemplodb2-prod01
+    - Ruta: .
+    - Archivos:
+      - 3.1.Part1_ValidationProgress.sql
+    - Tipo: multiquery
+    - Subtipo: select
+    - Extension: csv
+    
+  Paso4:
+    - Servidor: ejemplosql2-prod01.database.windows.net
+    - BaseDatos: ejemplodb2-prod01
+    - Ruta: .
+    - Archivos:
+      - 4.0.Part2.sql
+    - Tipo: simplequery
+    - Subtipo: noSelect
+    
+  Paso4.1:
+    - Servidor: ejemplosql2-prod01.database.windows.net
+    - BaseDatos: ejemplodb2-prod01
+    - Ruta: .
+    - Archivos:
+      - 4.1.Part2_ValidationProgress.sql
+    - Tipo: multiquery
+    - Subtipo: select
+    - Extension: csv
+    
+  Paso5:
+    - Servidor: ejemplosql2-prod01.database.windows.net
+    - BaseDatos: ejemplodb2-prod01
+    - Ruta: .
+    - Archivos:
+      - 5.0.Part3.sql
+    - Tipo: simplequery
+    - Subtipo: noSelect
+    
+  Paso5.1:
+    - Servidor: ejemplosql2-prod01.database.windows.net
+    - BaseDatos: ejemplodb2-prod01
+    - Ruta: .
+    - Archivos:
+      - 5.1.Part3_ValidationProgress.sql
+    - Tipo: multiquery
+    - Subtipo: select
+    - Extension: csv
+    
+  Paso6:
+    - Servidor: ejemplosql2-prod01.database.windows.net
+    - BaseDatos: ejemplodb2-prod01
+    - Ruta: .
+    - Archivos:
+      - 6.0.Part4.sql
+    - Tipo: simplequery
+    - Subtipo: noSelect
+    
+  Paso6.1:
+    - Servidor: ejemplosql2-prod01.database.windows.net
+    - BaseDatos: ejemplodb2-prod01
+    - Ruta: .
+    - Archivos:
+      - 6.1.Part4_ValidationProgress.sql
+    - Tipo: multiquery
+    - Subtipo: select
+    - Extension: csv
+    
+  Paso7:
+    - Servidor: ejemplosql2-prod01.database.windows.net
+    - BaseDatos: ejemplodb2-prod01
+    - Ruta: .
+    - Archivos:
+      - 7.Resumen.sql
+    - Tipo: simplequery
+    - Subtipo: select
+    - Extension: csv

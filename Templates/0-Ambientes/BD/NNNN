@@ -1,0 +1,9 @@
+Desarrollo
+- Servidor:  ejemplosql-desa01.database.windows.net
+- BaseDatos: ejemplodb-desa01
+Certificación
+- Servidor:  ejemplosql-cert01.database.windows.net
+- BaseDatos: ejemplodb-cert01
+Producción
+- Servidor:  ejemplosql-prod01.database.windows.net
+- BaseDatos: ejemplodb-prod01

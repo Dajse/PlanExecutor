@@ -1,0 +1,18 @@
+TK: Accesos_NNNN
+Pasos:
+  Paso1:
+    - Servidor:  ejemplosql-desa01.database.windows.net
+    - BaseDatos: master
+    - Ruta: .
+    - Archivos: 
+      - ejemplosql-desa10_master.sql
+    - Tipo: multiquery
+    - Subtipo: noSelect
+  Paso2:
+    - Servidor:  ejemplosql-desa01.database.windows.net
+    - BaseDatos: ejemplodb-desa10
+    - Ruta: .
+    - Archivos: 
+      - ejemplodb-desa10.sql
+    - Tipo: simplequery
+    - Subtipo: noSelect

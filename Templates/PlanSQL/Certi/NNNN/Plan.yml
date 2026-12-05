@@ -1,0 +1,12 @@
+TK: VB-XXXX
+Descripción: Squad - Solicitante - Descrip
+Pasos:
+  Paso1:
+    - Tipo: sql
+    - Ejecutar: si
+    - Servidor:  ejemplosql-cert01.database.windows.net
+    - BaseDatos: ejemplodb-cert01
+    - Ruta: Scripts
+    - Archivos: All
+    - TipoQuery: simplequery
+    - SubtipoQuery: auto

@@ -1,0 +1,32 @@
+-- Verificar y crear usuarios si no existen, luego asignar roles
+
+-- Usuario: usuario09@empresa.com
+IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = 'usuario09@empresa.com')
+    CREATE USER [usuario09@empresa.com] FROM EXTERNAL PROVIDER;
+
+ALTER ROLE db_datawriter ADD MEMBER [usuario09@empresa.com];
+ALTER ROLE db_datareader ADD MEMBER [usuario09@empresa.com];
+ALTER ROLE db_executor ADD MEMBER [usuario09@empresa.com];
+--ALTER ROLE db_lector_ejemplo ADD MEMBER [usuario09@empresa.com];
+--ALTER ROLE db_escritor_ejemplo ADD MEMBER [usuario09@empresa.com];
+
+-- Usuario: usuario16@empresa.com
+IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = 'usuario16@empresa.com')
+    CREATE USER [usuario16@empresa.com] FROM EXTERNAL PROVIDER;
+
+ALTER ROLE db_datawriter ADD MEMBER [usuario16@empresa.com];
+ALTER ROLE db_datareader ADD MEMBER [usuario16@empresa.com];
+ALTER ROLE db_executor ADD MEMBER [usuario16@empresa.com];
+--ALTER ROLE db_lector_ejemplo ADD MEMBER [usuario16@empresa.com];
+--ALTER ROLE db_escritor_ejemplo ADD MEMBER [usuario16@empresa.com];
+
+-- Usuario: usuario14@empresa.com
+IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = 'usuario14@empresa.com')
+    CREATE USER [usuario14@empresa.com] FROM EXTERNAL PROVIDER;
+
+ALTER ROLE db_datawriter ADD MEMBER [usuario14@empresa.com];
+ALTER ROLE db_datareader ADD MEMBER [usuario14@empresa.com];
+ALTER ROLE db_executor ADD MEMBER [usuario14@empresa.com];
+--ALTER ROLE db_lector_ejemplo ADD MEMBER [usuario14@empresa.com];
+--ALTER ROLE db_escritor_ejemplo ADD MEMBER [usuario14@empresa.com];
+

@@ -1,0 +1,36 @@
+TK: EJEMPLO-00000  # Ejemplo con funcionalidad shell
+
+Pasos:
+  # Paso 1: Ejecutar comandos SQL
+  Paso1:
+    - Tipo: sql
+    - Servidor: ejemplosql-01.database.windows.net
+    - BaseDatos: MiBaseDatos
+    - Ruta: .
+    - TipoQuery: multiquery
+    - SubtipoQuery: noSelect
+    - Archivos: All
+    - Ejecutar: si
+
+  # Paso 2: Desplegar recursos en Azure usando CLI
+  Paso2:
+    - Tipo: shell
+    - Script: scripts/azure_deploy.sh
+    - Shell: bash
+    - Argumentos: "--resource-group mi-proyecto-rg --env prod"
+    - Ejecutar: si
+
+  # Paso 3: Ejecutar script Python de análisis
+  Paso3:
+    - Tipo: python
+    - Script: src/analizar_resultados.py
+    - Argumentos: "--input {workspace}/Result/Paso1/ --output {workspace}/Result/analisis.csv"
+    - Ejecutar: si
+
+  # Paso 4: Enviar notificación de completado
+  Paso4:
+    - Tipo: shell
+    - Script: scripts/notify.sh
+    - Shell: zsh
+    - Argumentos: "--message 'Despliegue completado para TK EJEMPLO-00000' --webhook https://hooks.slack.com/services/YOUR/WEBHOOK/URL"
+    - Ejecutar: si

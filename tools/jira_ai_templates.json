@@ -1,0 +1,346 @@
+{
+    "version": "2.0",
+    "description": "Templates de IA para generación automática de planes PlanExecutor",
+    "created": "2026-02-27",
+    
+    "server_mapping": {
+        "description": "Mapeo inteligente de servidores basado en patrones de texto",
+        "patterns": {
+            "desarrollo|desa|dev|test|desarrollo": {
+                "server": "ejemplosql-desa01.database.windows.net",
+                "database": "ejemplodb-desa01",
+                "environment": "desarrollo",
+                "description": "Ambiente de desarrollo y testing"
+            },
+            "certificacion|certi|cert|staging|certificación": {
+                "server": "ejemplosql-cert01.database.windows.net", 
+                "database": "ejemplodb-cert01",
+                "environment": "certificacion",
+                "description": "Ambiente de certificación y pre-producción"
+            },
+            "produccion|prod|prd|production|productivo": {
+                "server": "ejemplosql-prod01.database.windows.net",
+                "database": "ejemplodb-prod01",
+                "environment": "produccion",
+                "description": "Ambiente de producción"
+            },
+            "PPPP|corporativo": {
+                "server": "ejemplosql2-cert01.database.windows.net",
+                "database": "ejemplodb2-cert01",
+                "environment": "PPPP",
+                "description": "Ambiente PPPP corporativo"
+            }
+        },
+        "default": {
+            "server": "ejemplosql-desa01.database.windows.net",
+            "database": "ejemplodb-desa01",
+            "environment": "desarrollo",
+            "description": "Ambiente por defecto"
+        }
+    },
+    
+    "plan_templates": {
+        "sql_export": {
+            "description": "Plan para consultas SQL con exportación de datos",
+            "keywords": [
+                "export", "consulta", "reporte", "select", "csv", "excel", 
+                "extraer", "datos", "información", "query", "obtener"
+            ],
+            "complexity": "simple",
+            "steps": {
+                "Paso1": {
+                    "Tipo": "sql",
+                    "Ejecutar": "si",
+                    "Ruta": "01_Scripts",
+                    "TipoQuery": "simplequery",
+                    "SubtipoQuery": "select",
+                    "Archivos": "All",
+                    "Extension": "csv"
+                },
+                "Paso2": {
+                    "Tipo": "python",
+                    "Ejecutar": "si",
+                    "Script": "src/GenertateCSVv1_PRD.py",
+                    "Argumentos": "--format csv --export"
+                }
+            }
+        },
+        
+        "sql_update": {
+            "description": "Plan para actualizaciones y modificaciones SQL",
+            "keywords": [
+                "update", "insert", "delete", "modificar", "actualizar", 
+                "cambiar", "editar", "alterar", "cambio", "modificación"
+            ],
+            "complexity": "medium",
+            "steps": {
+                "Paso1": {
+                    "Tipo": "sql",
+                    "Ejecutar": "si",
+                    "Ruta": "01_Scripts",
+                    "TipoQuery": "multiquery",
+                    "SubtipoQuery": "noSelect",
+                    "Archivos": "All",
+                    "Extension": "sql"
+                },
+                "PasoRevert": {
+                    "Tipo": "sql",
+                    "Ejecutar": "no",
+                    "Ruta": "99_Revert",
+                    "TipoQuery": "multiquery",
+                    "SubtipoQuery": "noSelect",
+                    "Archivos": "All",
+                    "Extension": "sql"
+                }
+            }
+        },
+        
+        "stored_procedures": {
+            "description": "Plan para creación y modificación de stored procedures",
+            "keywords": [
+                "sp_", "stored procedure", "procedimiento", "funcion", "function",
+                "procedure", "proc", "crear procedure", "sp", "procedimiento almacenado"
+            ],
+            "complexity": "medium",
+            "steps": {
+                "Paso1": {
+                    "Tipo": "sql",
+                    "Ejecutar": "si",
+                    "Ruta": "02_Sps",
+                    "TipoQuery": "multiquery",
+                    "SubtipoQuery": "definition",
+                    "Archivos": "All",
+                    "Extension": "sql"
+                },
+                "PasoRevert": {
+                    "Tipo": "sql",
+                    "Ejecutar": "no",
+                    "Ruta": "99_Revert",
+                    "TipoQuery": "multiquery",
+                    "SubtipoQuery": "noSelect",
+                    "Archivos": "All",
+                    "Extension": "sql"
+                }
+            }
+        },
+        
+        "data_migration": {
+            "description": "Plan para migración y transferencia de datos",
+            "keywords": [
+                "migrar", "migration", "mover datos", "transferir", "importar",
+                "migración", "trasladar", "copiar datos", "mover", "transferencia"
+            ],
+            "complexity": "complex",
+            "steps": {
+                "PasoValidacion": {
+                    "Tipo": "sql",
+                    "Ejecutar": "si",
+                    "Ruta": "00_Validacion",
+                    "TipoQuery": "simplequery",
+                    "SubtipoQuery": "select",
+                    "Archivos": "All",
+                    "Extension": "csv"
+                },
+                "PasoMigracion": {
+                    "Tipo": "sql",
+                    "Ejecutar": "si",
+                    "Ruta": "01_Scripts",
+                    "TipoQuery": "multiquery",
+                    "SubtipoQuery": "noSelect",
+                    "Archivos": "All",
+                    "Extension": "sql"
+                },
+                "PasoVerificacion": {
+                    "Tipo": "sql",
+                    "Ejecutar": "si",
+                    "Ruta": "02_Verificacion",
+                    "TipoQuery": "simplequery",
+                    "SubtipoQuery": "select",
+                    "Archivos": "All",
+                    "Extension": "csv"
+                }
+            }
+        },
+        
+        "maintenance": {
+            "description": "Plan para tareas de mantenimiento de base de datos",
+            "keywords": [
+                "mantenimiento", "optimizar", "limpiar", "índice", "reorganizar",
+                "maintenance", "optimize", "cleanup", "reindex", "statistics"
+            ],
+            "complexity": "medium",
+            "steps": {
+                "PasoValidacion": {
+                    "Tipo": "sql",
+                    "Ejecutar": "si",
+                    "Ruta": "00_Validacion",
+                    "TipoQuery": "simplequery",
+                    "SubtipoQuery": "select",
+                    "Archivos": "All",
+                    "Extension": "csv"
+                },
+                "PasoMantenimiento": {
+                    "Tipo": "sql",
+                    "Ejecutar": "si",
+                    "Ruta": "01_Scripts",
+                    "TipoQuery": "multiquery",
+                    "SubtipoQuery": "noSelect",
+                    "Archivos": "All",
+                    "Extension": "sql"
+                }
+            }
+        },
+        
+        "python_automation": {
+            "description": "Plan para automatización con scripts Python",
+            "keywords": [
+                "python", "automation", "automatizar", "script", "proceso", 
+                "batch", "automatización", "scripting", "programar"
+            ],
+            "complexity": "medium",
+            "steps": {
+                "Paso1": {
+                    "Tipo": "python",
+                    "Ejecutar": "si",
+                    "Script": "scripts/automation_script.py",
+                    "Argumentos": "--mode production"
+                }
+            }
+        },
+        
+        "create_tables": {
+            "description": "Plan para creación de tablas y estructuras",
+            "keywords": [
+                "crear tabla", "create table", "nueva tabla", "estructura",
+                "schema", "crear", "table", "definir tabla"
+            ],
+            "complexity": "medium",
+            "steps": {
+                "Paso1": {
+                    "Tipo": "sql",
+                    "Ejecutar": "si",
+                    "Ruta": "01_Scripts",
+                    "TipoQuery": "multiquery",
+                    "SubtipoQuery": "definition",
+                    "Archivos": "All",
+                    "Extension": "sql"
+                }
+            }
+        },
+        
+        "generic": {
+            "description": "Plan genérico para casos no específicos",
+            "keywords": [],
+            "complexity": "simple",
+            "steps": {
+                "Paso1": {
+                    "Tipo": "sql",
+                    "Ejecutar": "si",
+                    "Ruta": ".",
+                    "TipoQuery": "simplequery",
+                    "SubtipoQuery": "auto",
+                    "Archivos": "All",
+                    "Extension": "csv"
+                }
+            }
+        }
+    },
+    
+    "folder_structures": {
+        "sql_export": {
+            "description": "Estructura para exportación de datos",
+            "folders": [
+                "01_Scripts",
+                "02_Export", 
+                "Result"
+            ]
+        },
+        "sql_update": {
+            "description": "Estructura para actualizaciones SQL",
+            "folders": [
+                "01_Scripts",
+                "99_Revert",
+                "Result"
+            ]
+        },
+        "stored_procedures": {
+            "description": "Estructura para stored procedures",
+            "folders": [
+                "02_Sps",
+                "99_Revert",
+                "Result"
+            ]
+        },
+        "data_migration": {
+            "description": "Estructura para migración de datos",
+            "folders": [
+                "00_Validacion",
+                "01_Scripts",
+                "02_Verificacion",
+                "99_Revert",
+                "Result"
+            ]
+        },
+        "maintenance": {
+            "description": "Estructura para mantenimiento",
+            "folders": [
+                "00_Validacion",
+                "01_Scripts",
+                "Result"
+            ]
+        },
+        "python_automation": {
+            "description": "Estructura para automatización Python",
+            "folders": [
+                "scripts",
+                "data",
+                "output",
+                "Result"
+            ]
+        },
+        "create_tables": {
+            "description": "Estructura para creación de tablas",
+            "folders": [
+                "01_Scripts",
+                "99_Revert",
+                "Result"
+            ]
+        },
+        "generic": {
+            "description": "Estructura genérica",
+            "folders": [
+                "01_Scripts",
+                "Result"
+            ]
+        }
+    },
+    
+    "priority_weights": {
+        "description": "Pesos para análisis de prioridad del ticket",
+        "weights": {
+            "Highest": 5,
+            "High": 4,
+            "Medium": 3,
+            "Low": 2,
+            "Lowest": 1,
+            "Crítica": 5,
+            "Alta": 4,
+            "Media": 3,
+            "Baja": 2,
+            "Mínima": 1
+        }
+    },
+    
+    "complexity_analysis": {
+        "description": "Reglas para análisis de complejidad automático",
+        "simple_indicators": [
+            "consulta", "select", "simple", "básico", "obtener", "ver"
+        ],
+        "medium_indicators": [
+            "update", "insert", "multiple", "varios", "modificar", "procedimiento"
+        ],
+        "complex_indicators": [
+            "migración", "múltiple", "complejo", "crítico", "procedure", "migration", "batch"
+        ]
+    }
+}

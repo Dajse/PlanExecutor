@@ -1,0 +1,26 @@
+TK: EJEMPLO-00000
+Pasos:
+  Paso1:
+    - Tipo: sql
+    - Ejecutar: si
+    - Servidor:  server.database.windows.net
+    - BaseDatos: master
+    - Ruta: .
+    - Archivos: 
+      - 01_Login.sql
+    - Variables:
+      - nombre_usuario: usuario09@empresa.com
+    - TipoQuery: simplequery
+    - SubtipoQuery: auto
+  Paso2:
+    - Tipo: sql
+    - Ejecutar: si
+    - Servidor:  server.database.windows.net
+    - BaseDatos: database
+    - Ruta: .
+    - Archivos: 
+      - 02_Access.sql
+    - Variables:
+      - nombre_usuario: usuario09@empresa.com
+    - TipoQuery: simplequery
+    - SubtipoQuery: auto

@@ -1,0 +1,47 @@
+TK: VB-XXXX
+Descripción: Brindar Accesos a BD
+Variables:
+  - server: ejemplosql-desa01.database.windows.net
+  - database: ejemplodb-desa01
+  - usr: mnidsiaaeu2d01
+Pasos:
+  Paso1_BD_Master:
+    - Tipo: sql
+    - Ejecutar: si
+    - Servidor:  {server}
+    - BaseDatos: master
+    - Ruta: .
+    - Archivos: 
+      - 01_CreateUser.sql
+    - Variables:
+      - Ejecucion_1:
+        - nombre_usuario: {usr}
+    - TipoQuery: simplequery
+    - SubtipoQuery: auto
+  Paso2_BD_Database:
+    - Tipo: sql
+    - Ejecutar: si
+    - Servidor:  {server}
+    - BaseDatos: {database}
+    - Ruta: .
+    - Archivos: 
+      - 01_CreateUser.sql
+      - 02_Access.sql
+    - Variables:
+      - Ejecucion_1:
+        - nombre_usuario: {usr}
+    - TipoQuery: simplequery
+    - SubtipoQuery: auto
+  Paso3_BD_Database_List:
+    - Tipo: sql
+    - Ejecutar: si
+    - Servidor:  {server}
+    - BaseDatos: {database}
+    - Ruta: .
+    - Archivos: 
+      - 04_ListarAccesos.sql
+    - Variables:
+      - Ejecucion_1:
+        - nombre_usuario: {usr}
+    - TipoQuery: simplequery
+    - SubtipoQuery: auto

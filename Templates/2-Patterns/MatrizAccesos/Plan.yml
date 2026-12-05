@@ -1,0 +1,149 @@
+TK: ACCESOS_MATRIZ_2026
+Descripcion: Ejecucion de matriz de accesos - Desarrollo y Certificacion
+Pasos:
+  Paso1_NNNN_D01:
+    - Tipo: sql
+    - Servidor: ejemplosql-desa01.database.windows.net
+    - BaseDatos: master
+    - Ruta: .
+    - TipoQuery: multiquery
+    - SubtipoQuery: noSelect
+    - Archivos:
+      - ejemplosql-desa01_master.sql
+
+  Paso2_NNNN_D01:
+    - Tipo: sql
+    - Servidor: ejemplosql-desa01.database.windows.net
+    - BaseDatos: ejemplodb-desa01
+    - Ruta: .
+    - TipoQuery: multiquery   # multiquery: Schemas.sql se divide por GO; ejemplodb*.sql por ; → ejecución por sentencia
+    - SubtipoQuery: noSelect
+    - Archivos:
+      - Schemas.sql
+      - ejemplodb-desa01.sql
+
+  Paso3_NNNN_D02:
+    - Tipo: sql
+    - Servidor: ejemplosql-desa02.database.windows.net
+    - BaseDatos: master
+    - Ruta: .
+    - TipoQuery: multiquery
+    - SubtipoQuery: noSelect
+    - Archivos:
+      - ejemplosql-desa02_master.sql
+
+  Paso4_NNNN_D02:
+    - Tipo: sql
+    - Servidor: ejemplosql-desa02.database.windows.net
+    - BaseDatos: ejemplodb-desa02
+    - Ruta: .
+    - TipoQuery: multiquery
+    - SubtipoQuery: noSelect
+    - Archivos:
+      - Schemas.sql
+      - ejemplodb-desa02.sql
+
+  Paso5_NNNN_D10:
+    - Tipo: sql
+    - Servidor: ejemplosql-desa01.database.windows.net
+    - BaseDatos: master
+    - Ruta: .
+    - TipoQuery: multiquery
+    - SubtipoQuery: noSelect
+    - Archivos:
+      - ejemplosql-desa01_master.sql
+
+  Paso6_NNNN_D10:
+    - Tipo: sql
+    - Servidor: ejemplosql-desa01.database.windows.net
+    - BaseDatos: ejemplodb-desa10
+    - Ruta: .
+    - TipoQuery: multiquery
+    - SubtipoQuery: noSelect
+    - Archivos:
+      - Schemas.sql
+      - ejemplodb-desa10.sql
+
+  Paso7_NNNN_D11:
+    - Tipo: sql
+    - Servidor: ejemplosql-desa01.database.windows.net
+    - BaseDatos: master
+    - Ruta: .
+    - TipoQuery: multiquery
+    - SubtipoQuery: noSelect
+    - Archivos:
+      - ejemplosql-desa01_master.sql
+
+  Paso8_NNNN_D11:
+    - Tipo: sql
+    - Servidor: ejemplosql-desa01.database.windows.net
+    - BaseDatos: ejemplodb-desa11
+    - Ruta: .
+    - TipoQuery: multiquery
+    - SubtipoQuery: noSelect
+    - Archivos:
+      - Schemas.sql
+      - ejemplodb-desa11.sql
+
+  Paso9_NNNN_C01:
+    - Tipo: sql
+    - Servidor: ejemplosql-cert01.database.windows.net
+    - BaseDatos: master
+    - Ruta: .
+    - TipoQuery: multiquery
+    - SubtipoQuery: noSelect
+    - Archivos:
+      - ejemplosql-cert01_master.sql
+
+  Paso10_NNNN_C01:
+    - Tipo: sql
+    - Servidor: ejemplosql-cert01.database.windows.net
+    - BaseDatos: ejemplodb-cert01
+    - Ruta: .
+    - TipoQuery: multiquery
+    - SubtipoQuery: noSelect
+    - Archivos:
+      - Schemas.sql
+      - ejemplodb-cert01.sql
+
+  Paso11_PPPP_D01:
+    - Tipo: sql
+    - Servidor: ejemplosql2-desa01.database.windows.net
+    - BaseDatos: master
+    - Ruta: .
+    - TipoQuery: multiquery
+    - SubtipoQuery: noSelect
+    - Archivos:
+      - ejemplosql2-desa01_master.sql
+
+  Paso12_PPPP_D01:
+    - Tipo: sql
+    - Servidor: ejemplosql2-desa01.database.windows.net
+    - BaseDatos: ejemplodb2-desa01
+    - Ruta: .
+    - TipoQuery: multiquery
+    - SubtipoQuery: noSelect
+    - Archivos:
+      - Schemas.sql
+      - ejemplodb2-desa01.sql
+
+  Paso13_PPPP_C01:
+    - Tipo: sql
+    - Servidor: ejemplosql2-cert01.database.windows.net
+    - BaseDatos: master
+    - Ruta: .
+    - TipoQuery: multiquery
+    - SubtipoQuery: noSelect
+    - Archivos:
+      - ejemplosql2-cert01_master.sql
+
+  Paso14_PPPP_C01:
+    - Tipo: sql
+    - Servidor: ejemplosql2-cert01.database.windows.net
+    - BaseDatos: ejemplodb2-cert01
+    - Ruta: .
+    - TipoQuery: multiquery
+    - SubtipoQuery: noSelect
+    - Archivos:
+      - Schemas.sql
+      - ejemplodb2-cert01.sql

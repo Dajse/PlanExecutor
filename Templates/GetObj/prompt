@@ -1,0 +1,4 @@
+Utilizando el modelo, genera script Azure SQL para los siguientes objetos (reemplaza schema.objeto, incluso en los comentarios), los nobres y eschemas deben ser tal cual se indica en la lista:
+schema.obj1
+schema.obj2
+...

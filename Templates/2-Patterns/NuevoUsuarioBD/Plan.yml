@@ -1,0 +1,84 @@
+TK: VB-XXXX
+Descripción: Creación de usuario usuario_ejemplo en Desa y Certi NNNN
+Variables:
+  - BaseDatosMaster: master
+  - Servidor_DESA: ejemplosql-desa01.database.windows.net
+  - BaseDatosApp_DESA: ejemplodb-desa01
+  - Servidor_CERTI: ejemplosql-cert01.database.windows.net
+  - BaseDatosApp_CERTI: ejemplodb-cert01
+Pasos:
+  Paso1_NNNN_DESA:
+    - Tipo: sql
+    - Ejecutar: no
+    - Servidor:  {Servidor_DESA}
+    - BaseDatos: {BaseDatosMaster}
+    - Ruta: .
+    - Archivos: 
+      - 01_CrearLoginMaster.sql
+    - Variables:
+        USERNAME: "usuario_ejemplo_desa"
+        PASSWORD: "REEMPLAZAR_CON_PASSWORD_REAL"
+    - TipoQuery: simplequery
+    - SubtipoQuery: auto
+  Paso2_NNNN_DESA:
+    - Tipo: sql
+    - Ejecutar: si
+    - Servidor:  {Servidor_DESA}
+    - BaseDatos: {BaseDatosApp_DESA}
+    - Ruta: .
+    - Archivos: 
+      - 02_CrearUsuarioDB.sql
+    - Variables:
+        USERNAME: "usuario_ejemplo_desa"
+    - TipoQuery: simplequery
+    - SubtipoQuery: auto
+  Paso3_NNNN_DESA:
+    - Tipo: sql
+    - Ejecutar: si
+    - Servidor:  {Servidor_DESA}
+    - BaseDatos: {BaseDatosApp_DESA}
+    - Ruta: .
+    - Archivos: 
+      - 03_ValidarUsuarioPermisos.sql
+    - Variables:
+        USERNAME: "usuario_ejemplo_desa"
+    - TipoQuery: simplequery
+    - SubtipoQuery: auto
+  Paso4_NNNN_CERTI:
+    - Tipo: sql
+    - Ejecutar: no
+    - Servidor:  {Servidor_CERTI}
+    - BaseDatos: {BaseDatosMaster_CERTI}
+    - Ruta: .
+    - Archivos: 
+      - 01_CrearLoginMaster.sql
+    - Variables:
+        USERNAME: "usuario_ejemplo_certi"
+        PASSWORD: "REEMPLAZAR_CON_PASSWORD_REAL"
+    - TipoQuery: simplequery
+    - SubtipoQuery: auto
+  Paso2_NNNN_CERTI:
+    - Tipo: sql
+    - Ejecutar: si
+    - Servidor:  {Servidor_CERTI}
+    - BaseDatos: {BaseDatosApp_CERTI}
+    - Ruta: .
+    - Archivos: 
+      - 02_CrearUsuarioDB.sql
+    - Variables:
+        USERNAME: "usuario_ejemplo_certi"
+    - TipoQuery: simplequery
+    - SubtipoQuery: auto
+  Paso3_NNNN_CERTI:
+    - Tipo: sql
+    - Ejecutar: si
+    - Servidor:  {Servidor_CERTI}
+    - BaseDatos: {BaseDatosApp_CERTI}
+    - Ruta: .
+    - Archivos: 
+      - 03_ValidarUsuarioPermisos.sql
+    - Variables:
+        USERNAME: "usuario_ejemplo_certi"
+    - TipoQuery: simplequery
+    - SubtipoQuery: auto
+  

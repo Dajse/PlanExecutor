@@ -1,0 +1,41 @@
+TK: VB-XXXX
+Descripción: Obtener Objetos de la BD.
+Variables:
+  - server: ejemplosql-desa01.database.windows.net
+  - database: ejemplodb-desa01
+  - ps1: Trabajo.usp_Homologar_Entidad_Liquidacion
+  - ps2: Trabajo.usp_Homologar_Entidad_Afiliacion
+Pasos:
+  Paso1:
+    - Tipo: sql
+    - Ejecutar: si
+    - Servidor:  {server}
+    - BaseDatos: {database}
+    - Ruta: .
+    - Archivos: 
+      - 00-validarExistencia.sql
+    - Variables:
+      - Ejecucion_1:
+        - schema_procedure: {ps1}
+      - Ejecucion_2:
+        - schema_procedure: {ps2}
+    - TipoQuery: simplequery
+    - SubtipoQuery: auto
+    - Extension: sql
+
+  Paso2:
+    - Tipo: sql
+    - Ejecutar: si
+    - Servidor:  {server}
+    - BaseDatos: {database}
+    - Ruta: .
+    - Archivos: 
+      - 01-get.sql
+    - Variables:
+      - Ejecucion_1:
+        - schema_procedure: {ps1}
+      - Ejecucion_2:
+        - schema_procedure: {ps2}
+    - TipoQuery: simplequery
+    - SubtipoQuery: select
+    - Extension: sql

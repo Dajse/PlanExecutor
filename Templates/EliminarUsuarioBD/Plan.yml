@@ -1,0 +1,51 @@
+TK: EJEMPLO-00000
+Descripción: Eliminación de usuarios
+Variables:
+  - usr1:: Usuario_X0001
+  - usr2:: Usuario_X0002
+Pasos:
+  Paso1:
+    - Tipo: sql
+    - Ejecutar: si
+    - Servidor:  ejemplosql-prod02.database.windows.net
+    - BaseDatos: ejemplodb-prod02
+    - Ruta: .
+    - Archivos: 
+      - 01_ElininarUsuarioDB.sql
+    - Variables:
+      - Ejecucion_1:
+          USERNAME: {usr1}
+      - Ejecucion_2:
+          USERNAME: {usr2}
+    - TipoQuery: simplequery
+    - SubtipoQuery: auto
+  Paso2:
+    - Tipo: sql
+    - Ejecutar: si
+    - Servidor:  ejemplosql-prod02.database.windows.net
+    - BaseDatos: master
+    - Ruta: .
+    - Archivos: 
+      - 02_ElininarLoginMaster.sql
+    - Variables:
+      - Ejecucion_1:
+          USERNAME: {usr1}
+      - Ejecucion_2:
+          USERNAME: {usr2}
+    - TipoQuery: simplequery
+    - SubtipoQuery: auto
+  Paso3:
+    - Tipo: sql
+    - Ejecutar: si
+    - Servidor:  ejemplosql-prod02.database.windows.net
+    - BaseDatos: master
+    - Ruta: .
+    - Archivos: 
+      - 03_ValidarUsuarioPermisos.sql
+    - Variables:
+      - Ejecucion_1:
+          USERNAME: {usr1}
+      - Ejecucion_2:
+          USERNAME: {usr2}
+    - TipoQuery: simplequery
+    - SubtipoQuery: auto

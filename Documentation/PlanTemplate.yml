@@ -1,0 +1,54 @@
+# Plantilla actualizada para PlanExecutor ⭐ NUEVA ESTRUCTURA
+# Copia y modifica este ejemplo según tus necesidades
+
+TK: VB-12345  # ID del ticket o tarea (obligatorio)
+
+Pasos:
+  # ============= EJEMPLO: PASO PYTHON =============
+  Paso1:
+    - Tipo: python  # Tipo de paso: 'python' o 'sql'
+    - Ejecutar: si  # Opcional: 'si', 'no', True, False. Por defecto: 'si'
+    - Script: src/GenertateCSVv1_PRD.py  # Ruta al script Python (obligatorio)
+    - Argumentos: "--input {workspace}/data.csv --output {workspace}/out.csv"  # Opcional
+
+  # ============= EJEMPLO: PASO SQL BÁSICO =============
+  Paso2:
+    - Tipo: sql  # Tipo de paso: 'python' o 'sql'
+    - Ejecutar: si  # Opcional
+    - Servidor: ejemplosql-corp01.ejemplo.local  # Servidor de BD (obligatorio)
+    - BaseDatos: EjemploDB  # Base de datos (obligatorio)
+    - Ruta: 01_Scripts  # Subcarpeta o '.' para workspace (opcional)
+    - TipoQuery: simplequery  # 'simplequery' o 'multiquery' (obligatorio)
+    - SubtipoQuery: auto  # 'select', 'noSelect', 'definition', 'auto' (obligatorio)
+    - Archivos: All  # 'All' o lista de archivos (obligatorio)
+    - Extension: csv  # Opcional: 'csv', 'sql', 'txt', etc.
+
+  # ============= EJEMPLO: PASO SQL CON ARCHIVOS ESPECÍFICOS =============
+  Paso3:
+    - Tipo: sql
+    - Ejecutar: no  # Este paso será omitido
+    - Servidor: ejemplosql-corp02.ejemplo.local
+    - BaseDatos: EjemploDB2
+    - Ruta: 02_Sps
+    - TipoQuery: multiquery  # Para archivos con múltiples consultas
+    - SubtipoQuery: select
+    - Archivos:
+        - 01_Consulta_Datos.sql
+        - 02_Reporte_Ventas.sql
+
+# ============= ESTRUCTURA PARA COPIAR Y PEGAR =============
+# TK: <ID-DEL-TICKET>
+# 
+# Pasos:
+#   Paso1:
+#     - Tipo: sql                                    # 'sql' o 'python'
+#     - Servidor: <servidor>.database.windows.net   # Solo para SQL
+#     - BaseDatos: <nombre-base-datos>               # Solo para SQL  
+#     - Ruta: .                                      # '.' o subcarpeta
+#     - TipoQuery: simplequery                       # 'simplequery' o 'multiquery'
+#     - SubtipoQuery: auto                           # 'select', 'noSelect', 'auto'
+#     - Archivos: All                                # 'All' o lista
+#     - Ejecutar: si                                 # Opcional
+#     - Extension: csv                               # Opcional
+
+Nota: Al exportar un archivo con un select, se le puede indicar el nombre colocando un comentario encima (--Nombre: NombreArchivo) y se guardará con ese nombre en la carpeta de resultados. Si no se indica, se guardará con el mismo nombre del script SQL.

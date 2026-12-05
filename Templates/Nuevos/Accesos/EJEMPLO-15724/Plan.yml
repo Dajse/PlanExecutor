@@ -1,0 +1,75 @@
+TK: EJEMPLO-15724
+Descripción: (Renato) Acceso Criolla - Crear login y asignar permisos en SQL Server para Margarita e Inetum.
+Pasos: 
+  Paso1_Master:
+    - Tipo: sql
+    - Ejecutar: no
+    - Servidor:  ejemplosql-cert01.database.windows.net
+    - BaseDatos: master
+    - Ruta: .
+    - Archivos: 
+      - 01_Login.sql
+    - Variables:
+      - nombre_usuario: usuario11@empresa.com
+    - TipoQuery: simplequery
+    - SubtipoQuery: auto
+  Paso2_Access:
+    - Tipo: sql
+    - Ejecutar: no
+    - Servidor:  ejemplosql-cert01.database.windows.net
+    - BaseDatos: ejemplodb-cert01
+    - Ruta: .
+    - Archivos: 
+      - 02_Access.sql
+    - Variables:
+      - nombre_usuario: usuario11@empresa.com
+    - TipoQuery: simplequery
+    - SubtipoQuery: auto
+  Paso3_Validar:
+    - Tipo: sql
+    - Ejecutar: no
+    - Servidor:  ejemplosql-cert01.database.windows.net
+    - BaseDatos: ejemplodb-cert01
+    - Ruta: .
+    - Archivos: 
+      - 04_ListarAccesos.sql
+    - Variables:
+      - nombre_usuario: usuario11@empresa.com
+    - TipoQuery: simplequery
+    - SubtipoQuery: auto
+  Paso4_Master:
+    - Tipo: sql
+    - Ejecutar: si
+    - Servidor:  ejemplosql-desa01.database.windows.net
+    - BaseDatos: master
+    - Ruta: .
+    - Archivos: 
+      - 01_Login.sql
+    - Variables:
+      - nombre_usuario: usuario10@empresa.com
+    - TipoQuery: simplequery
+    - SubtipoQuery: auto
+  Paso5_Access:
+    - Tipo: sql
+    - Ejecutar: si
+    - Servidor:  ejemplosql-desa01.database.windows.net
+    - BaseDatos: ejemplodb-desa01
+    - Ruta: .
+    - Archivos: 
+      - 02_Access.sql
+    - Variables:
+      - nombre_usuario: usuario10@empresa.com
+    - TipoQuery: simplequery
+    - SubtipoQuery: auto
+  Paso6_Validar:
+    - Tipo: sql
+    - Ejecutar: si
+    - Servidor:  ejemplosql-desa01.database.windows.net
+    - BaseDatos: ejemplodb-desa01
+    - Ruta: .
+    - Archivos: 
+      - 04_ListarAccesos.sql
+    - Variables:
+      - nombre_usuario: usuario10@empresa.com
+    - TipoQuery: simplequery
+    - SubtipoQuery: auto

@@ -1,0 +1,11 @@
+TK: VB-XXXX
+Pasos:
+  Paso1:
+    - Tipo: sql
+    - Ejecutar: si
+    - Servidor:  ejemplosql2-prod01.database.windows.net
+    - BaseDatos: ejemplodb2-prod01
+    - Ruta: .
+    - Archivos: All
+    - TipoQuery: simplequery
+    - SubtipoQuery: auto

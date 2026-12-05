@@ -1,0 +1,40 @@
+TK: EJEMPLO-00000
+Descripción: Creación de usuario usuario_ejemplo_prod
+Pasos:
+  Paso1:
+    - Tipo: sql
+    - Ejecutar: no
+    - Servidor:  ejemplosql-prod01.database.windows.net
+    - BaseDatos: master
+    - Ruta: .
+    - Archivos: 
+      - 01_CrearLoginMaster.sql
+    - Variables:
+        USERNAME: "usuario_ejemplo_prod"
+        PASSWORD: "REEMPLAZAR_CON_PASSWORD_REAL"
+    - TipoQuery: simplequery
+    - SubtipoQuery: auto
+  Paso2:
+    - Tipo: sql
+    - Ejecutar: no
+    - Servidor:  ejemplosql-prod01.database.windows.net
+    - BaseDatos: ejemplodb-prod01
+    - Ruta: .
+    - Archivos: 
+      - 02_CrearUsuarioDB.sql
+    - Variables:
+        USERNAME: "usuario_ejemplo_prod"
+    - TipoQuery: simplequery
+    - SubtipoQuery: auto
+  Paso3:
+    - Tipo: sql
+    - Ejecutar: si
+    - Servidor:  ejemplosql-prod01.database.windows.net
+    - BaseDatos: ejemplodb-prod01
+    - Ruta: .
+    - Archivos: 
+      - 03_ValidarUsuarioPermisos.sql
+    - Variables:
+        USERNAME: "usuario_ejemplo_prod"
+    - TipoQuery: simplequery
+    - SubtipoQuery: auto

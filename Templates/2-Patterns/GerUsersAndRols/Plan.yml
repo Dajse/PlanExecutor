@@ -1,0 +1,13 @@
+TK: VB-XXXX
+Descripción: Obtener Roles y Usuarios de la BD.
+Pasos:
+  Paso1:
+    - Tipo: sql
+    - Ejecutar: si
+    - Servidor:  ejemplosql-prod01.database.windows.net
+    - BaseDatos: ejemplodb-prod02
+    - Ruta: .
+    - Archivos: All
+    - TipoQuery: simplequery
+    - SubtipoQuery: select
+    - Extension: sql

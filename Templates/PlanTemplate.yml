@@ -1,0 +1,131 @@
+# Ejemplo de plantilla para PlanExecutor
+# Puedes copiar y modificar este ejemplo según tus necesidades
+
+TK: VB-12345  # ID del ticket o tarea (obligatorio)
+
+Pasos:
+  Paso1:
+    - Tipo: python  # Tipo de paso ('python', 'sql' o 'shell')
+    - Ejecutar: si  # Opcional: 'si', 'no', True, False. Si se omite, se asume 'si'.
+    - Script: src/GenertateCSVv1_PRD.py  # Ruta al script Python (obligatorio para tipo python)
+    - Argumentos: "--input {workspace}/data.csv --output {workspace}/out.csv"  # Opcional
+
+  # ============= NUEVO: EJEMPLO SHELL ⭐ =============
+  Paso1b:
+    - Tipo: shell  # Tipo de paso ('python', 'sql' o 'shell')
+    - Ejecutar: si  # Opcional
+    - Script: scripts/azure_deploy.sh  # Ruta al script shell (obligatorio)
+    - Shell: bash  # Opcional: 'bash' o 'zsh'. Por defecto: 'bash'
+    - Argumentos: "--resource-group mi-grupo --env prod"  # Opcional
+
+  Paso2:
+    - Tipo: sql  # Tipo de paso ('python' o 'sql')
+    - Ejecutar: si  # Opcional
+    - Servidor: ejemplosql-corp01.ejemplo.local  # Servidor de base de datos (obligatorio para sql)
+    - BaseDatos: EjemploDB  # Base de datos (obligatorio para sql)
+    - Ruta: 01_Scripts  # Subcarpeta dentro del workspace, o '.' para el workspace (opcional)
+    - Subtipo: auto  # 'select', 'noSelect', 'definition', 'multiselect', 'auto' (obligatorio para sql)
+    - Archivos: All  # 'All' para todos los .sql en la ruta, o lista de archivos
+    - Extension: sql  # Opcional, solo si se requiere una extensión personalizada
+
+  Paso3:
+    - Tipo: sql
+    - Ejecutar: no  # Este paso será omitido
+    - Servidor: ejemplosql-corp02.ejemplo.local
+    - BaseDatos: EjemploDB2
+    - Ruta: 02_Sps
+    - Subtipo: select
+    - Archivos:
+        - 01_Sp_Create.sql
+        - 02_Sp_Delete.sql
+    - Tipo: simplequery
+    - Subtipo: noSelect
+
+# Puedes agregar más pasos siguiendo la misma estructura.
+TK: <YOUR_TK_HERE>
+# Pasos:
+#   Paso1:
+#     - Servidor:  <Server Name>.database.windows.net
+#     - BaseDatos: <Database Name>
+#     - Ejecutar: {Yes|No}
+#     - Ruta: 01_Script
+#     - Archivos: All
+#     - Tipo: simplequery
+#     - Subtipo: noSelect    TK: <ID del ticket o tarea>  # Obligatorio. Ejemplo: VB-12345
+    
+Pasos:
+  Paso1:
+    - Tipo: {multiquery | simplequery}  # <'python' o 'sql'>  # Obligatorio. Define el tipo de paso.
+    - Ejecutar: <'si'|'no'|True|False>  # Opcional. Si se omite, se asume 'si'.
+    # Si Tipo es 'python':
+    - Script: <ruta/al/script.py>  # Obligatorio para tipo python.
+    - Argumentos: <argumentos del script>  # Opcional. Puede incluir {workspace}.
+    # Si Tipo es 'sql':
+    - Servidor: <nombre o dirección del servidor>  # Obligatorio para tipo sql.
+    - BaseDatos: <nombre de la base de datos>  # Obligatorio para tipo sql.
+    - Ruta: <subcarpeta o '.' para workspace>  # Opcional. Si se omite, se usa workspace.
+    - Subtipo: <'select'|'noSelect'|'definition'|'multiselect'|'auto'>  # Obligatorio para tipo sql.
+    - Archivos: <lista de archivos o 'All'>  # Obligatorio para tipo sql. Puede ser ['archivo1.sql', ...] o 'All'.
+    - Extension: <extensión personalizada>  # Opcional. Solo si se requiere.
+
+  # ============= VARIABLES: FORMATO SIMPLE (una ejecucion) =============
+  Paso_Variables_Simple:
+    - Tipo: sql
+    - Servidor: ejemplosql-corp01.ejemplo.local
+    - BaseDatos: EjemploDB
+    - Ruta: .
+    - TipoQuery: simplequery
+    - SubtipoQuery: auto
+    - Archivos:
+        - 01_Login.sql
+    - Variables:
+        - nombre_usuario: usuario@empresa.com   # {{nombre_usuario}} en el SQL
+        - variable2: valor2
+
+  # ============= VARIABLES: FORMATO ARRAY (multiples ejecuciones) =============
+  # El script se ejecuta UNA VEZ POR GRUPO. Los resultados van a subcarpetas
+  # Result/<Paso>/<Ejecucion_N>/ para cada grupo.
+  Paso_Variables_Array:
+    - Tipo: sql
+    - Servidor: ejemplosql-corp01.ejemplo.local
+    - BaseDatos: EjemploDB
+    - Ruta: .
+    - TipoQuery: simplequery
+    - SubtipoQuery: auto
+    - Archivos:
+        - 01_Login.sql
+    - Variables:
+        - Ejecucion_1:
+          - nombre_usuario: usuario1@empresa.com
+          - variable2: valor1
+        - Ejecucion_2:
+          - nombre_usuario: usuario2@empresa.com
+          - variable2: valor2
+        - Ejecucion_3:
+          - nombre_usuario: usuario3@empresa.com
+          - variable2: valor3
+
+  Paso2:
+    # Ejemplo de multiselect - para consultas con múltiples SELECTs
+    - Tipo: multiquery
+    - Servidor: ejemplosql-corp01.ejemplo.local
+    - BaseDatos: EjemploDB
+    - Ruta: .
+    - Subtipo: multiselect  # Exporta cada SELECT a archivo separado
+    - Archivos:
+        - consulta_con_multiples_selects.sql
+    - Extension: csv
+    
+  # ...igual que Paso1, puedes definir tantos pasos como necesites...
+
+# Diferencia clara entre Tipo y Subtipo:
+# Tipo: Cómo procesar el archivo SQL
+
+# multiquery → Divide por ; o GO
+# simplequery → Trata como una consulta única
+# Subtipo: Cómo manejar cada consulta individual
+
+# select → Exporta CSV
+# noSelect → Solo ejecuta (no exporta)
+# multiselect → Maneja múltiples resultados
+# auto → Detecta automáticamente

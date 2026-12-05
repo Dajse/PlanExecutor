@@ -1,0 +1,9 @@
+pyyaml
+colorama
+pyodbc
+pandas
+azure-identity
+chardet
+requests
+# Opcional (detección exacta de procesos concurrentes en Windows):
+# psutil

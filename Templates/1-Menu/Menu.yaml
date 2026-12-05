@@ -1,0 +1,35 @@
+- key: "B"
+  name: "Crear Nuevo Proyecto : GetObj"
+  description: "Permite crear un nuevo proyecto utilizando el template GetObj."
+  template_file: "GetObjects"
+
+- key: "B2"
+  name: "Crear Nuevo Proyecto : GetObj 2"
+  description: "Permite crear un nuevo proyecto utilizando el template GetObj 2."
+  template_file: "GetObjects2"
+
+- key: "C"
+  name: "Crear Nuevo Proyecto : GrandAccess"
+  description: "Permite crear un nuevo proyecto utilizando el template GrandAccess."
+  template_file: "GrandAccess"
+
+- key: "E"
+  name: "Crear Nuevo Proyecto : MatrizAccesos"
+  description: "Permite crear un nuevo proyecto utilizando el template MatrizAccesos."
+  template_file: "MatrizAccesos"
+
+- key: "F"
+  name: "Crear Nuevo Proyecto : Creación de Usuario BD"
+  description: "Permite crear un nuevo proyecto utilizando el template NuevoUsuarioBD."
+  template_file: "NuevoUsuarioBD"
+
+- key: "D"
+  name: "Crear Nuevo Proyecto : ELIMINAR Usuario BD"
+  description: "Permite crear un nuevo proyecto utilizando el template EliminarUsuarioBD."
+  template_file: "EliminarUsuarioBD"
+
+- key: "G"
+  name: "Crear Nuevo Proyecto : Obtener Usuarios y Roles"
+  description: "Permite crear un nuevo proyecto utilizando el template GerUsersAndRols."
+  template_file: "GerUsersAndRols"
+
