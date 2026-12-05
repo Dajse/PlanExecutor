@@ -28,6 +28,13 @@ source myenv3.12/bin/activate          # macOS / Linux
 source myenv3.12/Scripts/activate      # Git Bash en Windows
 ```
 
+En Windows nativo (PowerShell) usa en su lugar:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File setup.ps1
+.\myenv3.12\Scripts\Activate.ps1
+```
+
 ## Uso
 
 ```bash

@@ -6,8 +6,9 @@
    "Add python.exe to PATH" en el instalador).
 2. **ODBC Driver 18 for SQL Server** (instalador de Microsoft).
 3. **Azure CLI** (`az login` antes de ejecutar; el token se obtiene de la CLI).
-4. Dependencias Python:
-   `pip install -r requirements.txt`
+4. Dependencias Python (desde la raíz del repo, en PowerShell):
+   `powershell -ExecutionPolicy Bypass -File setup.ps1`
+   (crea `myenv3.12`, instala `requirements.txt` y corre el pre-chequeo ODBC).
 5. Opcional: **Git for Windows** (incluye Git Bash) si algún paso `shell` usa
    `bash`/`zsh`, o si quieres usar `plan_executor.sh` y los `tools/*.sh`.
 
