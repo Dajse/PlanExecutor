@@ -44,12 +44,30 @@ Write-Host "Usando: $($py.Exe) $($py.ExtraArg)" -ForegroundColor Cyan
 
 # 1. Entorno virtual (reutiliza el existente si ya esta creado).
 # En Windows el interprete vive en Scripts\; en macOS/Linux, en bin/.
-if ($IsWindows) { $VenvPythonRel = 'myenv3.12/Scripts/python.exe' }
-else { $VenvPythonRel = 'myenv3.12/bin/python' }
+# NOTA: $IsWindows solo existe en PowerShell 6+. En Windows PowerShell 5.1
+# es $null y caia en la rama Linux (bin/python). Deteccion compatible:
+$OnWindows = $false
+if (Test-Path variable:global:IsWindows) { $OnWindows = [bool]$IsWindows }
+elseif ($PSVersionTable.PSEdition -eq 'Desktop' -or $env:OS -eq 'Windows_NT') { $OnWindows = $true }
 
-if (-not (Test-Path $VenvPythonRel)) {
+function Get-VenvPythonRel {
+    # Resuelve por existencia real, no solo por OS: cubre venvs ya creados
+    # con Git Bash (Scripts/) o WSL/copiados (bin/) en cualquier plataforma.
+    $order = if ($OnWindows) {
+        @('myenv3.12/Scripts/python.exe', 'myenv3.12/Scripts/python', 'myenv3.12/bin/python')
+    } else {
+        @('myenv3.12/bin/python', 'myenv3.12/bin/python3', 'myenv3.12/Scripts/python.exe')
+    }
+    foreach ($c in $order) { if (Test-Path $c) { return $c } }
+    return $null
+}
+
+$VenvPythonRel = Get-VenvPythonRel
+if (-not $VenvPythonRel) {
     Write-Host 'Creando entorno virtual myenv3.12...' -ForegroundColor Cyan
     if ((New-Venv $py.Exe $py.ExtraArg 'myenv3.12') -ne 0) { throw 'Fallo la creacion del entorno virtual.' }
+    $VenvPythonRel = Get-VenvPythonRel
+    if (-not $VenvPythonRel) { throw 'Se creo el venv pero no se encontro su python (Scripts/python.exe ni bin/python).' }
 } else {
     Write-Host 'Entorno myenv3.12 ya existe, se reutiliza.' -ForegroundColor Cyan
 }
@@ -74,9 +92,9 @@ try {
 
 Write-Host ''
 Write-Host 'Entorno listo. Activalo con:' -ForegroundColor Green
-if ($IsWindows) { Write-Host '  .\myenv3.12\Scripts\Activate.ps1' }
+if ($OnWindows) { Write-Host '  .\myenv3.12\Scripts\Activate.ps1' }
 else { Write-Host '  source myenv3.12/bin/activate' }
 Write-Host 'Y ejecuta un plan con:' -ForegroundColor Green
-if ($IsWindows) { Write-Host '  python src\main.py --plan workspace\VB-XXXX\Plan.yml' }
+if ($OnWindows) { Write-Host '  python src\main.py --plan workspace\VB-XXXX\Plan.yml' }
 else { Write-Host '  python src/main.py --plan workspace/VB-XXXX/Plan.yml' }
 Write-Host 'Recuerda iniciar sesion con `az login` antes de ejecutar.' -ForegroundColor Yellow
