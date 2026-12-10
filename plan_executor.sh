@@ -183,7 +183,15 @@ select_auth_mode() {
 # Recuerda el último login (modo + tenant) entre sesiones
 load_auth_config
 
-source myenv3.12/bin/activate
+# Activación temprana best-effort (el chequeo real con fallback portable
+# vive en check_and_activate_venv): no abortar si el venv aún no existe.
+if [ -f "myenv3.12/bin/activate" ]; then
+    # shellcheck disable=SC1091
+    source myenv3.12/bin/activate
+elif [ -f "myenv3.12/Scripts/activate" ]; then
+    # shellcheck disable=SC1091
+    source myenv3.12/Scripts/activate
+fi
 
 
 # Función para mostrar el header
@@ -442,14 +450,23 @@ show_dynamic_template_menu() {
 # Función para verificar y activar el entorno virtual
 check_and_activate_venv() {
     local venv_path="myenv3.12"
+    # El launcher portable (Windows sin admin) deja un python funcional en
+    # el PATH: si ya trae las dependencias, se usa tal cual sin activar nada.
+    if command -v python >/dev/null 2>&1 && python -c "import pyodbc, azure.identity" 2>/dev/null; then
+        echo -e "${GREEN}🐍 Python del PATH con dependencias listas: $(command -v python)${NC}"
+        return 0
+    fi
+
+    # myenv3.12 creado por setup.sh (bin/) o por setup.ps1 (Scripts/).
     local activate_script="$venv_path/bin/activate"
-    
+    [ -f "$venv_path/Scripts/activate" ] && activate_script="$venv_path/Scripts/activate"
+
     # Verificar si ya está en un entorno virtual
     if [ -n "$VIRTUAL_ENV" ]; then
         echo -e "${GREEN}🐍 Entorno virtual ya activado: $(basename $VIRTUAL_ENV)${NC}"
         return 0
     fi
-    
+
     # Verificar si existe el entorno virtual
     if [ ! -f "$activate_script" ]; then
         echo -e "${PURPLE}┌────────────────────────────────────────────────────────────${NC}"
@@ -458,8 +475,9 @@ check_and_activate_venv() {
         echo -e "${PURPLE}│${NC} ${RED}El entorno virtual '$venv_path' no existe.${NC}"
         echo -e "${PURPLE}│${NC} ${YELLOW}Por favor, cree el entorno virtual primero:${NC}"
         echo -e "${PURPLE}│${NC}   ${CYAN}python3 -m venv $venv_path${NC}"
-        echo -e "${PURPLE}│${NC}   ${CYAN}source $venv_path/bin/activate${NC}"
+        echo -e "${PURPLE}│${NC}   ${CYAN}source $venv_path/bin/activate  (o Scripts/activate en Windows)${NC}"
         echo -e "${PURPLE}│${NC}   ${CYAN}pip install -r requirements.txt${NC}"
+        echo -e "${PURPLE}│${NC}   ${CYAN}En Windows sin admin: setup-portable.ps1 + Run-Portable.cmd${NC}"
         echo -e "${PURPLE}└────────────────────────────────────────────────────────────${NC}"
         exit 1
     fi

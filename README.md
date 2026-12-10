@@ -61,9 +61,9 @@ con `-SkipDriver`.
 .\Run-Portable.cmd
 ```
 
-Abre un mini-menú: ver sesión / iniciar sesión (MFA), diagnóstico de
-conexión y ejecución de planes listando `workspace/` por número. La primera
-vez pide modo de conexión y tenant y los recuerda en `.env.auth`.
+Prepara el entorno portable y abre el **mismo menú normal**
+(`plan_executor.sh` vía Git Bash, requerido): proyectos, opción `E` de
+conexión/MFA, ambientes y todo lo demás, sin instalar nada.
 
 ## Uso
 
