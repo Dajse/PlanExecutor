@@ -49,17 +49,20 @@ auth_mode_label() {
 AUTH_CONFIG_FILE=".env.auth"
 
 load_auth_config() {
+    # Blindado para 'set -e': los grep sin coincidencia devuelven 1 y
+    # antes mataban el script en silencio a medio arrancar.
     [ -f "$AUTH_CONFIG_FILE" ] || return 0
     if [ -z "${PLANEXECUTOR_AUTH:-}" ]; then
         local saved
-        saved=$(grep -E '^PLANEXECUTOR_AUTH=(auto|cli|browser|device)$' "$AUTH_CONFIG_FILE" 2>/dev/null | tail -1 | cut -d= -f2)
+        saved=$(grep -E '^PLANEXECUTOR_AUTH=(auto|cli|browser|device)$' "$AUTH_CONFIG_FILE" 2>/dev/null | tail -1 | cut -d= -f2 || true)
         [ -n "$saved" ] && export PLANEXECUTOR_AUTH="$saved"
     fi
     if [ -z "${PLANEXECUTOR_TENANT_ID:-}" ]; then
         local saved_tenant
-        saved_tenant=$(grep -E '^PLANEXECUTOR_TENANT_ID=[A-Za-z0-9.-]+$' "$AUTH_CONFIG_FILE" 2>/dev/null | tail -1 | cut -d= -f2)
+        saved_tenant=$(grep -E '^PLANEXECUTOR_TENANT_ID=[A-Za-z0-9.-]+$' "$AUTH_CONFIG_FILE" 2>/dev/null | tail -1 | cut -d= -f2 || true)
         [ -n "$saved_tenant" ] && export PLANEXECUTOR_TENANT_ID="$saved_tenant"
     fi
+    return 0
 }
 
 save_auth_config() {
