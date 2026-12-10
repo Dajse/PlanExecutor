@@ -35,6 +35,33 @@ powershell -ExecutionPolicy Bypass -File setup.ps1
 .\myenv3.12\Scripts\Activate.ps1
 ```
 
+## Instalación portable (Windows sin admin)
+
+Todo queda bajo `.\portable\` (ignorado por git), sin instalar nada en el
+equipo. El orden importa: primero se construye, después se usa.
+
+**1. Construir (una sola vez):**
+
+```powershell
+powershell -ExecutionPolicy Bypass -File setup-portable.ps1 -DriverMsi .\msodbcsql.msi
+```
+
+Esto descarga Python 3.12 portable + pip, instala `requirements.txt` y
+registra el driver ODBC 18 **por usuario** (HKCU, sin elevación). El MSI x64
+se baja de la [página oficial del driver](https://learn.microsoft.com/sql/connect/odbc/download-odbc-driver-for-sql-server)
+y se pone junto al script (o se pasa `-DriverMsiUrl`). Si el driver 18 ya
+existe en el equipo usa `-SkipDriver`.
+
+**2. Usar (todos los días):**
+
+```powershell
+.\Run-Portable.cmd
+```
+
+Abre un mini-menú: ver sesión / iniciar sesión (MFA), diagnóstico de
+conexión y ejecución de planes listando `workspace/` por número. La primera
+vez pide modo de conexión y tenant y los recuerda en `.env.auth`.
+
 ## Uso
 
 ```bash
@@ -53,10 +80,35 @@ workspace/<TK>/
 
 Las plantillas de `Templates/` sirven de base para proyectos nuevos.
 
+## Autenticación y MFA
+
+No requiere Azure CLI: si no hay sesión de `az login`, cae a login
+interactivo con MFA (navegador o device code) usando `azure-identity`.
+La primera sesión se guarda cifrada (vía `msal-extensions`) y se reutiliza
+en siguientes ejecuciones, como el SSMS.
+
+Formas de elegir el método:
+
+- Menú principal → opción `E` (Conexión / Login): modo, tenant e
+  "Iniciar sesión ahora". El título muestra la forma activa y se recuerda
+  en `.env.auth` entre sesiones.
+- `Run-Portable.cmd`: lo pide la primera vez.
+- Variable `PLANEXECUTOR_AUTH`: `auto` (defecto: CLI → navegador →
+  device), `cli`, `browser` o `device`.
+
+Si el login dice que la cuenta no existe en el inquilino, fija el tenant:
+
+```powershell
+az login --tenant "<Directory ID>"
+$env:PLANEXECUTOR_TENANT_ID = "<Directory ID>"
+```
+
 ## Estructura
 
 ```
 src/main.py                  # menú / orquestación de pasos
+setup-portable.ps1           # setup portable Windows sin admin
+Run-Portable.ps1/.cmd        # launcher portable (mini-menú)
 src/GenertateCSVv1_PRD.py    # ejecución SQL, CSV y reportes
 src/BD_SQL_Executor.py       # compatibilidad de import
 src/platform_compat.py       # utilidades multiplataforma (solo stdlib)
@@ -73,6 +125,8 @@ Docs/                        # documentación de implementación
 | Variable | Efecto |
 |---|---|
 | `SQL_ODBC_DRIVER` | Driver ODBC a usar (defecto: `ODBC Driver 18 for SQL Server`) |
+| `PLANEXECUTOR_AUTH` | `auto`, `cli`, `browser` o `device` (ver Autenticación y MFA) |
+| `PLANEXECUTOR_TENANT_ID` | Directory ID del tenant de Entra ID (opcional) |
 | `DYLD_LIBRARY_PATH` | En macOS la fija el menú a brew `openssl@3` para el driver 18 |
 
 ## Solución de problemas

@@ -1,0 +1,219 @@
+<#
+.SYNOPSIS
+  Setup portable de PlanExecutor para Windows SIN permisos de admin.
+
+.DESCRIPTION
+  Descarga y configura todo lo necesario bajo .\portable\ (ignorado por git):
+    1. Python embeddable (sin instalador) + pip vía get-pip.py.
+    2. Dependencias de requirements.txt dentro del python portable.
+    3. Driver ODBC 18: extrae su MSI con 'msiexec /a' (no eleva) y lo
+       registra POR USUARIO en HKCU (no toca HKLM). Verifica visibilidad
+       real con pyodbc.drivers().
+  Azure CLI no se instala: la autenticación MFA usa azure-identity
+  (navegador / device code), ya implementada en get_database_token().
+
+  Uso típico (todo descargado solo):
+    powershell -ExecutionPolicy Bypass -File setup-portable.ps1 -DriverMsi .\msodbcsql.msi
+  Si ya existe el driver 18 en el sistema:
+    powershell -ExecutionPolicy Bypass -File setup-portable.ps1 -SkipDriver
+
+.PARAMETER PythonVersion
+  Versión del embeddable (defecto 3.12.10, verificado 200 en python.org).
+
+.PARAMETER DriverMsi
+  Ruta local al MSI x64 de 'ODBC Driver 18 for SQL Server'. También se
+  acepta cualquier .\msodbcsql*.msi junto al script si se omite.
+
+.PARAMETER DriverMsiUrl
+  URL directa al MSI (para automatizar; Microsoft rota estas URLs por
+  versión, por eso no hay default: ver página oficial
+  https://learn.microsoft.com/sql/connect/odbc/download-odbc-driver-for-sql-server).
+#>
+param(
+    [string]$PythonVersion = '3.12.10',
+    [string]$GetPipUrl = 'https://bootstrap.pypa.io/get-pip.py',
+    [string]$GetPipPath = '',
+    [string]$DriverMsi = '',
+    [string]$DriverMsiUrl = '',
+    [string]$DriverName = 'ODBC Driver 18 for SQL Server',
+    [switch]$SkipDriver,
+    [switch]$SkipVCRedistCheck
+)
+
+$ErrorActionPreference = 'Stop'
+$RepoRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
+Set-Location $RepoRoot
+
+$PortableRoot = Join-Path $RepoRoot 'portable'
+$PythonDir = Join-Path $PortableRoot 'python'
+$PortablePython = Join-Path $PythonDir 'python.exe'
+$DriverDir = Join-Path $PortableRoot 'drivers\msodbcsql18'
+$OfficialDriverPage = 'https://learn.microsoft.com/sql/connect/odbc/download-odbc-driver-for-sql-server'
+
+function Write-Step($msg) { Write-Host "`n== $msg ==" -ForegroundColor Cyan }
+
+function Save-Url($url, $dest) {
+    Write-Host "Descargando: $url" -ForegroundColor Yellow
+    try {
+        Invoke-WebRequest -Uri $url -OutFile $dest -UseBasicParsing
+    } catch {
+        throw "No se pudo descargar $url : $($_.Exception.Message)"
+    }
+    if (-not (Test-Path $dest)) { throw "Descarga incompleta: $dest" }
+}
+
+# ---------- 1. Python embeddable ----------
+Write-Step '1/4 Python portable'
+if (-not (Test-Path $PortablePython)) {
+    $zipUrl = "https://www.python.org/ftp/python/$PythonVersion/python-$PythonVersion-embed-amd64.zip"
+    $zip = Join-Path ([IO.Path]::GetTempPath()) "python-$PythonVersion-embed-amd64.zip"
+    Save-Url $zipUrl $zip
+    New-Item -ItemType Directory -Force $PythonDir | Out-Null
+    Expand-Archive -Path $zip -DestinationPath $PythonDir -Force
+    Remove-Item $zip -Force
+    Write-Host "Python $PythonVersion en $PythonDir" -ForegroundColor Green
+} else {
+    Write-Host 'Python portable ya existe, se reutiliza.' -ForegroundColor Green
+}
+
+# Habilitar site-packages en el embeddable (viene con 'import site' comentado)
+$pth = Get-ChildItem $PythonDir -Filter 'python*._pth' | Select-Object -First 1
+if (-not $pth) { throw "No se encontró python*._pth en $PythonDir" }
+$ptext = Get-Content $pth.FullName -Raw
+if ($ptext -match '#import site') {
+    $ptext = $ptext -replace '#import site', 'import site'
+    Set-Content -Path $pth.FullName -Value $ptext -Encoding Ascii -NoNewline
+    Write-Host 'site-packages habilitado en el embeddable.' -ForegroundColor Green
+}
+
+# ---------- 2. pip + requirements ----------
+Write-Step '2/4 pip y dependencias'
+$pipOk = $false
+try {
+    & $PortablePython -m pip --version 2>$null | Out-Null
+    $pipOk = ($LASTEXITCODE -eq 0)
+} catch { $pipOk = $false }
+if (-not $pipOk) {
+    if ($GetPipPath -and (Test-Path $GetPipPath)) {
+        $getPip = $GetPipPath
+    } else {
+        $getPip = Join-Path ([IO.Path]::GetTempPath()) 'get-pip.py'
+        try {
+            Save-Url $GetPipUrl $getPip
+        } catch {
+            throw "Sin pip y sin descarga ($GetPipUrl). Si hay proxy corporativo, baja get-pip.py a mano y repite con -GetPipPath <ruta>."
+        }
+    }
+    & $PortablePython $getPip --no-warn-script-location
+    if ($LASTEXITCODE -ne 0) { throw 'get-pip.py falló.' }
+    if (-not $GetPipPath) { Remove-Item $getPip -Force -ErrorAction SilentlyContinue }
+}
+& $PortablePython -m pip install --upgrade pip
+if ($LASTEXITCODE -ne 0) { throw 'Fallo la actualización de pip.' }
+& $PortablePython -m pip install -r (Join-Path $RepoRoot 'requirements.txt')
+if ($LASTEXITCODE -ne 0) { throw 'Fallo la instalación de requirements.txt.' }
+Write-Host 'Dependencias listas en el python portable.' -ForegroundColor Green
+
+# ---------- 3. Driver ODBC 18 por usuario (HKCU, sin admin) ----------
+Write-Step '3/4 Driver ODBC 18 (registro por usuario)'
+
+function Test-SystemDriver {
+    $out = & $PortablePython -c "import pyodbc; print('\n'.join(pyodbc.drivers()))" 2>$null
+    return ($LASTEXITCODE -eq 0 -and $out -contains $DriverName)
+}
+
+function Test-VCRuntime {
+    $key = 'HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64'
+    try {
+        $v = (Get-ItemProperty -Path $key -ErrorAction Stop).Version
+        return [bool]$v
+    } catch { return $false }
+}
+
+function Resolve-DriverMsi {
+    if ($DriverMsi -and (Test-Path $DriverMsi)) { return (Resolve-Path $DriverMsi).Path }
+    if ($DriverMsiUrl) {
+        $dest = Join-Path ([IO.Path]::GetTempPath()) 'msodbcsql18.msi'
+        Save-Url $DriverMsiUrl $dest
+        return $dest
+    }
+    $local = Get-ChildItem $RepoRoot -Filter 'msodbcsql*.msi' | Select-Object -First 1
+    if ($local) { return $local.FullName }
+    return $null
+}
+
+function Find-DriverDll($root) {
+    # El MSI x64 trae ambas arquitecturas: preferir la de 64 bits y
+    # comprobar carga real con el python portable (descarta la de 32 bits
+    # y detecta VC++ faltante por el mismo camino).
+    $cands = Get-ChildItem $root -Recurse -Filter 'msodbcsql18.dll' -ErrorAction SilentlyContinue
+    if (-not $cands) { return $null }
+    $ordered = $cands | Sort-Object { if ($_.FullName -match '64|x64|System64') { 0 } else { 1 } }
+    foreach ($c in $ordered) {
+        & $PortablePython -c "import ctypes; ctypes.WinDLL(r'$($c.FullName)')" 2>$null
+        if ($LASTEXITCODE -eq 0) { return $c.FullName }
+    }
+    return $null
+}
+
+if ($SkipDriver -or (Test-SystemDriver)) {
+    if ($SkipDriver) { Write-Host 'Driver omitido por -SkipDriver.' -ForegroundColor Yellow }
+    else { Write-Host "Driver '$DriverName' ya visible, no se toca el registro." -ForegroundColor Green }
+} else {
+    $msi = Resolve-DriverMsi
+    if (-not $msi) {
+        Write-Host ''
+        Write-Host 'No hay driver ODBC 18 visible y no se encontró su MSI.' -ForegroundColor Yellow
+        Write-Host "  1. Descárgalo de: $OfficialDriverPage" -ForegroundColor Yellow
+        Write-Host "     (botón 'Download ODBC Driver 18 for SQL Server (x64)', archivo msodbcsql.msi)" -ForegroundColor Yellow
+        Write-Host '  2. Pon el .msi junto a este script y repite, o pasa -DriverMsi .\msodbcsql.msi' -ForegroundColor Yellow
+        Write-Host '     (o -DriverMsiUrl <url-directa> para automatizar).' -ForegroundColor Yellow
+        Write-Host '  3. O repite con -SkipDriver si un admin ya instaló el driver 18.' -ForegroundColor Yellow
+        throw 'Falta el MSI del driver ODBC 18.'
+    }
+    Write-Host "Extrayendo MSI (msiexec /a, sin elevación): $msi" -ForegroundColor Yellow
+    New-Item -ItemType Directory -Force $DriverDir | Out-Null
+    $proc = Start-Process msiexec -ArgumentList "/a `"$msi`" TARGETDIR=`"$DriverDir`" /qn" -Wait -PassThru
+    if ($proc.ExitCode -ne 0) { throw "msiexec /a falló con código $($proc.ExitCode)." }
+
+    $dll = Find-DriverDll $DriverDir
+    if (-not $dll) {
+        if (-not $SkipVCRedistCheck -and -not (Test-VCRuntime)) {
+            Write-Host 'No cargó ningún msodbcsql18.dll y falta VC++ 14 x64 en el equipo.' -ForegroundColor Red
+            Write-Host 'Pide a soporte instalar https://aka.ms/vc14/vc_redist.x64.exe (requiere admin, una sola vez),' -ForegroundColor Yellow
+            Write-Host 'o usa un equipo que ya lo tenga (viene con Office y muchas apps).' -ForegroundColor Yellow
+        }
+        throw 'No se encontró un msodbcsql18.dll x64 utilizable en la extracción.'
+    }
+    Write-Host "Driver utilizable: $dll" -ForegroundColor Green
+
+    # Registro POR USUARIO: el Driver Manager también consulta HKCU.
+    $driversKey = 'HKCU:\SOFTWARE\ODBC\ODBCINST.INI\ODBC Drivers'
+    $drvKey = "HKCU:\SOFTWARE\ODBC\ODBCINST.INI\$DriverName"
+    New-Item -Path $driversKey -Force | Out-Null
+    New-Item -Path $drvKey -Force | Out-Null
+    New-ItemProperty -Path $driversKey -Name $DriverName -Value 'Installed' -PropertyType String -Force | Out-Null
+    New-ItemProperty -Path $drvKey -Name 'Driver' -Value $dll -PropertyType String -Force | Out-Null
+    New-ItemProperty -Path $drvKey -Name 'Setup' -Value $dll -PropertyType String -Force | Out-Null
+    Write-Host "Driver registrado por usuario (HKCU): $DriverName" -ForegroundColor Green
+
+    if (-not (Test-SystemDriver)) {
+        throw "El driver se registró pero pyodbc no lo lista. En este equipo HKCU no alcanza: pide instalar el driver 18 con admin (una vez) y repite con -SkipDriver."
+    }
+    Write-Host "Verificado: pyodbc lista '$DriverName'." -ForegroundColor Green
+}
+
+if (-not $SkipVCRedistCheck -and -not (Test-VCRuntime)) {
+    Write-Host 'Aviso: no se detectó VC++ 14 x64; si la conexión falla al cargar el driver, instalar https://aka.ms/vc14/vc_redist.x64.exe (admin, una vez).' -ForegroundColor Yellow
+}
+
+# ---------- 4. Launcher ----------
+Write-Step '4/4 Launcher'
+if (-not (Test-Path (Join-Path $RepoRoot 'Run-Portable.ps1'))) {
+    throw 'Falta Run-Portable.ps1 junto a este script.'
+}
+Write-Host ''
+Write-Host 'Portable listo. Uso:' -ForegroundColor Green
+Write-Host '  1. Doble clic en Run-Portable.cmd (o .\Run-Portable.ps1)' -ForegroundColor Green
+Write-Host '  2. Primera vez: elige modo (3=browser MFA, 4=device) y pega tu tenant.' -ForegroundColor Green
+Write-Host '  3. Opción 1 del menú inicia sesión; luego ejecuta planes sin admin.' -ForegroundColor Green

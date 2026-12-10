@@ -136,6 +136,7 @@ workspace/
 History/
 myenv3.12/
 myenv/
+portable/
 env/
 
 # Project specific exclusions
