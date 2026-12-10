@@ -12,8 +12,10 @@
 $ErrorActionPreference = 'Stop'
 $RepoRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $RepoRoot
+Write-Host "[Run-Portable] Iniciando en $RepoRoot (PowerShell $($PSVersionTable.PSVersion))" -ForegroundColor DarkGray
 
 $PortablePython = Join-Path $RepoRoot 'portable\python\python.exe'
+Write-Host "[Run-Portable] Python portable: $PortablePython" -ForegroundColor DarkGray
 
 if (-not (Test-Path $PortablePython)) {
     Write-Host 'No existe portable\python. Corre primero:' -ForegroundColor Red
@@ -25,6 +27,7 @@ if (-not (Test-Path $PortablePython)) {
 $PortableScripts = Join-Path $RepoRoot 'portable\python\Scripts'
 $env:PATH = "$PortableScripts;$([IO.Path]::GetDirectoryName($PortablePython));$env:PATH"
 $env:PYTHONNOUSERSITE = '1'
+Write-Host '[Run-Portable] PATH preparado con el python portable.' -ForegroundColor DarkGray
 
 # Driver portable verificado por setup-portable.ps1 (ruta directa o nombre
 # registrado en el equipo). La variable manda sobre cualquier default.
@@ -37,6 +40,7 @@ function Set-PortableDriver {
     if ((Test-Path $dp) -or ($dp -notmatch '[\\/]')) { $env:SQL_ODBC_DRIVER = $dp }
 }
 Set-PortableDriver
+if ($env:SQL_ODBC_DRIVER) { Write-Host "[Run-Portable] SQL_ODBC_DRIVER=$env:SQL_ODBC_DRIVER" -ForegroundColor DarkGray }
 
 # El menú normal es bash: buscar Git for Windows (PATH o rutas típicas).
 $bash = $null
@@ -53,5 +57,7 @@ if (-not $bash) {
     exit 1
 }
 
+Write-Host "[Run-Portable] Abriendo el menu con: $bash" -ForegroundColor DarkGray
 & $bash plan_executor.sh @args
+Write-Host "[Run-Portable] Menu terminado (codigo $LASTEXITCODE)." -ForegroundColor DarkGray
 exit $LASTEXITCODE
