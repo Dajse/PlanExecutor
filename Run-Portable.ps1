@@ -109,13 +109,24 @@ claims = json.loads(base64.urlsafe_b64decode(payload))
 user = claims.get('upn') or claims.get('preferred_username') or claims.get('unique_name') or '?'
 print(f"LOGIN_OK user={user} len={len(token[0])}")
 '@
-    $out = & $Python -u -c $code 2>&1
-    if ($LASTEXITCODE -eq 0) {
+    # Con $ErrorActionPreference='Stop', cualquier stderr del python
+    # tumbaría el chequeo: bajarlo aquí para mostrar la causa real.
+    $prevPref = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $out = & $Python -u -c $code 2>&1
+        $rc = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $prevPref
+    }
+    if ($rc -eq 0) {
         $ok = $out | Where-Object { $_ -match '^LOGIN_OK' } | Select-Object -First 1
         Write-Host "Sesión iniciada como: $($ok -replace '.*user=', '' -replace ' len=.*', '')" -ForegroundColor Green
     } else {
         Write-Host 'No se pudo iniciar sesión:' -ForegroundColor Red
-        $out | Where-Object { $_ -match '^LOGIN_ERROR' } | Select-Object -First 1
+        $detail = $out | Where-Object { $_ -match '^LOGIN_ERROR' } | Select-Object -First 1
+        if ($detail) { Write-Host "  $detail" -ForegroundColor Yellow }
+        else { $out | Select-Object -Last 3 | ForEach-Object { Write-Host "  $_" -ForegroundColor Yellow } }
     }
 }
 

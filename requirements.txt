@@ -4,6 +4,7 @@ pyodbc
 pandas
 azure-identity
 msal-extensions
+pip-system-certs
 chardet
 requests
 # Opcional (detección exacta de procesos concurrentes en Windows):
