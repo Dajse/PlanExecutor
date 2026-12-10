@@ -149,9 +149,21 @@ function Find-DriverDll($root) {
     $cands = Get-ChildItem $root -Recurse -Filter 'msodbcsql18.dll' -ErrorAction SilentlyContinue
     if (-not $cands) { return $null }
     $ordered = $cands | Sort-Object { if ($_.FullName -match '64|x64|System64') { 0 } else { 1 } }
-    foreach ($c in $ordered) {
-        & $PortablePython -c "import ctypes; ctypes.WinDLL(r'$($c.FullName)')" 2>$null
-        if ($LASTEXITCODE -eq 0) { return $c.FullName }
+    # $ErrorActionPreference='Stop' convierte el traceback de un load
+    # fallido en error terminante: bajarlo aquí para probar todos los
+    # candidatos y reportar el motivo real (última línea del traceback).
+    $prevPref = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        foreach ($c in $ordered) {
+            $out = & $PortablePython -c "import ctypes; ctypes.WinDLL(r'$($c.FullName)')" 2>&1
+            if ($LASTEXITCODE -eq 0) { return $c.FullName }
+            $last = (($out | Select-Object -Last 1).ToString()).Trim()
+            Write-Host "  no carga: $($c.FullName)" -ForegroundColor DarkGray
+            if ($last) { Write-Host "    motivo: $last" -ForegroundColor DarkGray }
+        }
+    } finally {
+        $ErrorActionPreference = $prevPref
     }
     return $null
 }
