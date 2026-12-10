@@ -8,7 +8,7 @@ from datetime import datetime
 
 import pandas as pd
 import pyodbc
-from azure.identity import AzureCliCredential
+from azure.identity import AzureCliCredential, DeviceCodeCredential, InteractiveBrowserCredential
 import chardet
 from colorama import init, Fore, Style
 try:
@@ -535,7 +535,19 @@ def simple_fetchall_with_recovery(cursor, server, database, token, query):
         logging.error(f"FATAL: Error inesperado en fetchall: {str(e)}")
         raise ValueError(f"Error crítico al obtener datos: {str(e)}")
 
-def get_database_token():
+# Scope de Azure SQL para el token de acceso.
+SQL_SCOPE = "https://database.windows.net/.default"
+
+# Modos de autenticación aceptados en PLANEXECUTOR_AUTH / parámetro auth_mode:
+#   auto    — prueba cli, luego navegador (MFA), luego device code.
+#   cli     — solo Azure CLI (comportamiento histórico; `az login` ya pide MFA).
+#   browser — solo login interactivo en el navegador (MFA incluido).
+#   device  — solo device code (MFA en equipos sin navegador local / SSH).
+_AUTH_MODES = ("auto", "cli", "browser", "device")
+
+
+def _token_from_az_cli():
+    """Token vía Azure CLI (ruta histórica). Requiere `az login` previo."""
     import subprocess, json as _json, shutil, os
     from collections import namedtuple
 
@@ -568,6 +580,87 @@ def get_database_token():
     # Retornar namedtuple compatible con token[0] usado en build_connection_string
     AccessToken = namedtuple('AccessToken', ['token', 'expires_on'])
     return AccessToken(token=token_str, expires_on=0)
+
+
+def _token_cache_options():
+    """Caché persistente de tokens (cifrada por SO) para no pedir MFA en cada
+    ejecución, como el SSMS. Requiere `msal-extensions` (requirements.txt);
+    sin él, cae a caché en memoria (pide login cada vez) con un aviso."""
+    try:
+        import msal_extensions  # noqa: F401
+        from azure.identity import TokenCachePersistenceOptions
+        return TokenCachePersistenceOptions()
+    except Exception as e:  # noqa: BLE001
+        logging.warning(f"⚠️ Sin caché persistente de tokens ({e}); cada ejecución pedirá login.")
+        return None
+
+
+def _interactive_credential_kwargs(tenant_id=None):
+    kwargs = {"tenant_id": tenant_id} if tenant_id else {}
+    cache = _token_cache_options()
+    if cache is not None:
+        kwargs["cache_persistence_options"] = cache
+    return kwargs
+
+
+def _token_from_browser(tenant_id=None):
+    """Token vía login interactivo en el navegador (soporta MFA)."""
+    credential = InteractiveBrowserCredential(**_interactive_credential_kwargs(tenant_id))
+    return credential.get_token(SQL_SCOPE)
+
+
+def _token_from_device_code(tenant_id=None):
+    """Token vía device code https://microsoft.com/devicelogin (soporta MFA,
+    pensado para equipos sin navegador local o sesiones SSH)."""
+    credential = DeviceCodeCredential(**_interactive_credential_kwargs(tenant_id))
+    return credential.get_token(SQL_SCOPE)
+
+
+def get_database_token(auth_mode=None, tenant_id=None):
+    """Obtiene un token de acceso para Azure SQL probando cada método en orden.
+
+    Sin cambios para quien ya usa `az login`: el modo CLI se intenta primero.
+    Si la CLI falta o la sesión expiró, cae a login interactivo con MFA
+    (navegador y, como último recurso, device code), sin instalar nada extra:
+    todo viaja en la dependencia `azure-identity` existente.
+
+    auth_mode / PLANEXECUTOR_AUTH: auto (defecto), cli, browser o device.
+    tenant_id / PLANEXECUTOR_TENANT_ID: fija el tenant de Entra ID (opcional).
+    """
+    import os
+
+    mode = (auth_mode or os.environ.get("PLANEXECUTOR_AUTH", "auto")).strip().lower()
+    if mode not in _AUTH_MODES:
+        raise ValueError(
+            f"Modo de autenticación '{mode}' no válido. Use uno de: {', '.join(_AUTH_MODES)}."
+        )
+    tenant = tenant_id or os.environ.get("PLANEXECUTOR_TENANT_ID") or None
+
+    chain = []
+    if mode in ("auto", "cli"):
+        chain.append(("Azure CLI (`az login`)", _token_from_az_cli))
+    if mode in ("auto", "browser"):
+        chain.append(("navegador (login interactivo con MFA)",
+                      lambda: _token_from_browser(tenant)))
+    if mode in ("auto", "device"):
+        chain.append(("device code (https://microsoft.com/devicelogin, con MFA)",
+                      lambda: _token_from_device_code(tenant)))
+
+    errors = []
+    for name, step in chain:
+        try:
+            token = step()
+            logging.info(f"🔑 Token obtenido vía {name}.")
+            return token
+        except Exception as e:  # noqa: BLE001 — cada método documenta su fallo y se sigue
+            errors.append(f"{name}: {e}")
+            logging.warning(f"⚠️ Autenticación vía {name} falló ({e}); probando siguiente método...")
+
+    detail = " | ".join(errors)
+    raise Exception(
+        "No se pudo obtener token de Azure SQL con ningún método MFA. "
+        f"Modo '{mode}'. Detalle: {detail}"
+    )
 
 
 def build_connection_string(server, database, token):

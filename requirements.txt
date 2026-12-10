@@ -3,6 +3,7 @@ colorama
 pyodbc
 pandas
 azure-identity
+msal-extensions
 chardet
 requests
 # Opcional (detección exacta de procesos concurrentes en Windows):

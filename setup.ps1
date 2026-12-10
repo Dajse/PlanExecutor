@@ -23,9 +23,11 @@ function Test-PythonVersion($exe, $extraArg) {
 }
 
 function Find-Python {
+    # Orden: launcher py (Windows), python3 (canónico en Unix; evita shims
+    # 'python' rotos como pyenv sin ssl) y python como último recurso.
     if (Test-PythonVersion 'py' '-3.12') { return @{ Exe = 'py'; ExtraArg = '-3.12' } }
-    if (Test-PythonVersion 'python' $null) { return @{ Exe = 'python'; ExtraArg = $null } }
     if (Test-PythonVersion 'python3' $null) { return @{ Exe = 'python3'; ExtraArg = $null } }
+    if (Test-PythonVersion 'python' $null) { return @{ Exe = 'python'; ExtraArg = $null } }
     return $null
 }
 

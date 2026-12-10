@@ -21,6 +21,168 @@ CYAN='\033[0;36m'
 PURPLE='\033[0;35m'
 NC='\033[0m' # No Color
 
+# Forma de conexión / autenticación Azure (la lee get_database_token() en Python):
+#   auto    — CLI → navegador (MFA) → device code (defecto)
+#   cli     — solo Azure CLI (`az login`)
+#   browser — solo navegador (MFA)
+#   device  — solo device code (MFA, sin navegador local)
+current_auth_mode() {
+    local mode
+    mode=$(echo "${PLANEXECUTOR_AUTH:-auto}" | tr '[:upper:]' '[:lower:]')
+    case "$mode" in
+        auto|cli|browser|device) echo "$mode" ;;
+        *) echo "auto" ;;
+    esac
+}
+
+auth_mode_label() {
+    case "$(current_auth_mode)" in
+        cli) echo "cli (Azure CLI)" ;;
+        browser) echo "browser (MFA)" ;;
+        device) echo "device (MFA)" ;;
+        *) echo "auto (CLI → navegador → device)" ;;
+    esac
+}
+
+# Archivo local (no versionado, patrón .env.*) que recuerda el último login,
+# como hace SSMS con la última conexión. Solo guarda modo y tenant, nunca tokens.
+AUTH_CONFIG_FILE=".env.auth"
+
+load_auth_config() {
+    [ -f "$AUTH_CONFIG_FILE" ] || return 0
+    if [ -z "${PLANEXECUTOR_AUTH:-}" ]; then
+        local saved
+        saved=$(grep -E '^PLANEXECUTOR_AUTH=(auto|cli|browser|device)$' "$AUTH_CONFIG_FILE" 2>/dev/null | tail -1 | cut -d= -f2)
+        [ -n "$saved" ] && export PLANEXECUTOR_AUTH="$saved"
+    fi
+    if [ -z "${PLANEXECUTOR_TENANT_ID:-}" ]; then
+        local saved_tenant
+        saved_tenant=$(grep -E '^PLANEXECUTOR_TENANT_ID=[A-Za-z0-9.-]+$' "$AUTH_CONFIG_FILE" 2>/dev/null | tail -1 | cut -d= -f2)
+        [ -n "$saved_tenant" ] && export PLANEXECUTOR_TENANT_ID="$saved_tenant"
+    fi
+}
+
+save_auth_config() {
+    {
+        echo "PLANEXECUTOR_AUTH=$(current_auth_mode)"
+        if [ -n "${PLANEXECUTOR_TENANT_ID:-}" ]; then
+            echo "PLANEXECUTOR_TENANT_ID=$PLANEXECUTOR_TENANT_ID"
+        fi
+    } > "$AUTH_CONFIG_FILE"
+}
+
+current_tenant_label() {
+    if [ -n "${PLANEXECUTOR_TENANT_ID:-}" ]; then
+        echo "${PLANEXECUTOR_TENANT_ID:0:8}…"
+    else
+        echo "no fijado"
+    fi
+}
+
+# Pide el token ahora mismo (dispara el MFA en navegador o device code) y
+# muestra con qué cuenta quedó la sesión, como el diálogo de SSMS.
+# El python hereda la terminal (sin captura) para que el código de device
+# y la URL se vean EN VIVO mientras espera; el resultado viaja por archivo.
+do_login_now() {
+    echo -e "${CYAN}🔑 Iniciando sesión ($(auth_mode_label), tenant $(current_tenant_label))...${NC}"
+    local result_file
+    result_file="$(mktemp)"
+    export PLANEXECUTOR_LOGIN_RESULT="$result_file"
+    python -u <<'PYEOF'
+import base64, json, os, sys
+sys.path.insert(0, 'src')
+import GenertateCSVv1_PRD as g
+try:
+    token = g.get_database_token()
+except Exception as e:
+    print(f"LOGIN_ERROR {e}")
+    raise SystemExit(1)
+payload = token[0].split('.')[1]
+payload += '=' * (-len(payload) % 4)
+claims = json.loads(base64.urlsafe_b64decode(payload))
+user = claims.get('upn') or claims.get('preferred_username') or claims.get('unique_name') or '?'
+with open(os.environ['PLANEXECUTOR_LOGIN_RESULT'], 'w') as f:
+    f.write(f"LOGIN_OK user={user} len={len(token[0])}\n")
+PYEOF
+    local rc=$?
+    unset PLANEXECUTOR_LOGIN_RESULT
+    if [ $rc -eq 0 ] && grep -q '^LOGIN_OK' "$result_file" 2>/dev/null; then
+        local user
+        user=$(grep '^LOGIN_OK' "$result_file" | sed 's/.*user=//; s/ len=.*//')
+        echo -e "${GREEN}✅ Sesión iniciada como: $user${NC}"
+    else
+        show_error "No se pudo iniciar sesión (¿cerraste el navegador o venció el código?)."
+    fi
+    rm -f "$result_file"
+    echo ""
+    read -p "Presione Enter para continuar..."
+}
+
+# Submenú Conexión / Login estilo SSMS: modo, tenant e inicio de sesión.
+# Exporta PLANEXECUTOR_AUTH / PLANEXECUTOR_TENANT_ID para que los herede python.
+select_auth_mode() {
+    while true; do
+        echo ""
+        echo -e "${PURPLE}╔══════════════════════════════════════════════════╗${NC}"
+        echo -e "${PURPLE}║${NC}            ${CYAN}🔑 CONEXIÓN / LOGIN${NC}                    ${PURPLE}║${NC}"
+        echo -e "${PURPLE}╠══════════════════════════════════════════════════╣${NC}"
+        echo -e "${PURPLE}║${NC} Modo: $(auth_mode_label)${PURPLE}║${NC}"
+        echo -e "${PURPLE}║${NC} Tenant: $(current_tenant_label)${PURPLE}║${NC}"
+        echo -e "${PURPLE}╚══════════════════════════════════════════════════╝${NC}"
+        echo ""
+        echo -e "${GREEN}1) Modo de autenticación${NC}"
+        echo -e "${GREEN}2) Tenant (Directorio)${NC}"
+        echo -e "${GREEN}3) Iniciar sesión ahora${NC}"
+        echo -e "${CYAN}0) Volver${NC}"
+        echo ""
+        read -p "$(echo -e ${CYAN}Seleccione una opción [0-3]: ${NC})" auth_opt
+        case "$auth_opt" in
+            1)
+                echo ""
+                echo -e "${GREEN}1) auto${NC} — CLI → navegador → device code (defecto)"
+                echo -e "${GREEN}2) cli${NC} — solo Azure CLI (\`az login\`)"
+                echo -e "${GREEN}3) browser${NC} — solo navegador (MFA)"
+                echo -e "${GREEN}4) device${NC} — solo device code microsoft.com/devicelogin (MFA)"
+                read -p "$(echo -e ${CYAN}Modo [1-4]: ${NC})" auth_choice
+                case "$auth_choice" in
+                    1) export PLANEXECUTOR_AUTH="auto" ;;
+                    2) export PLANEXECUTOR_AUTH="cli" ;;
+                    3) export PLANEXECUTOR_AUTH="browser" ;;
+                    4) export PLANEXECUTOR_AUTH="device" ;;
+                    *) show_error "Opción inválida. Seleccione un número entre 1 y 4."; continue ;;
+                esac
+                save_auth_config
+                echo -e "${GREEN}✅ Forma de conexión: $(auth_mode_label)${NC}"
+                ;;
+            2)
+                echo ""
+                echo -e "${CYAN}Tenant actual: ${PLANEXECUTOR_TENANT_ID:-(no fijado)}${NC}"
+                read -p "Pegue el Directory ID (vacío para limpiar): " new_tenant
+                new_tenant=$(echo "$new_tenant" | tr -d '[:space:]')
+                if [ -z "$new_tenant" ]; then
+                    unset PLANEXECUTOR_TENANT_ID
+                    echo -e "${YELLOW}Tenant limpiado.${NC}"
+                elif [[ "$new_tenant" =~ ^[A-Za-z0-9.-]+$ ]]; then
+                    export PLANEXECUTOR_TENANT_ID="$new_tenant"
+                    echo -e "${GREEN}✅ Tenant: $new_tenant${NC}"
+                else
+                    show_error "ID de tenant inválido."
+                    continue
+                fi
+                save_auth_config
+                ;;
+            3)
+                do_login_now
+                ;;
+            0) echo ""; return 0 ;;
+            *) show_error "Opción inválida. Seleccione un número entre 0 y 3." ;;
+        esac
+    done
+}
+
+# Recuerda el último login (modo + tenant) entre sesiones
+load_auth_config
+
 source myenv3.12/bin/activate
 
 
@@ -36,6 +198,8 @@ show_header() {
         echo -e "${BLUE}║${NC} ${RED}🐍 Entorno: No activado${NC}                     ${BLUE}║${NC}"
     fi
     echo -e "${BLUE}║${NC} ${CYAN}📁 Workspace:${NC} workspace/                       ${BLUE}║${NC}"
+    echo -e "${BLUE}║${NC} ${YELLOW}🔑 Conexión:${NC} $(auth_mode_label)                  ${BLUE}║${NC}"
+    echo -e "${BLUE}║${NC} ${YELLOW}🏢 Tenant:${NC} $(current_tenant_label)                        ${BLUE}║${NC}"
     echo -e "${BLUE}╚══════════════════════════════════════════════════╝${NC}"
     echo ""
 }
@@ -1104,6 +1268,7 @@ show_menu() {
         echo -e "${GREEN}B) Crear Nuevo Proyecto Template${NC}"
         echo -e "${BLUE}C) 🗄️  Listar Ambientes BD${NC}"
         echo -e "${GREEN}D) 🐍 Información del Entorno Virtual${NC}"
+        echo -e "${YELLOW}E) 🔑 Forma de Conexión${NC}"
         echo -e "${CYAN}R) 🔄 Recargar menú${NC}"
         echo -e "${RED}P) 🗑️ Borrar Todos los Proyectos${NC}"
         echo -e "${RED}0) Salir${NC}"
@@ -1119,6 +1284,11 @@ show_menu() {
                     ;;
                 [Dd])
                     show_venv_info
+                    return
+                    ;;
+                [Ee])
+                    select_auth_mode
+                    show_menu
                     return
                     ;;
                 [Aa])
@@ -1143,7 +1313,7 @@ show_menu() {
                     return
                     ;;
                 *)
-                    show_error "Opción inválida. Por favor seleccione 0, A, B, C, D, R o P."
+                    show_error "Opción inválida. Por favor seleccione 0, A, B, C, D, E, R o P."
                     ;;
             esac
         done
@@ -1174,6 +1344,7 @@ show_menu() {
     echo ""
     echo -e "${PURPLE}────────────────────────────────────────────────────────${NC}"
     echo -e "${CYAN}D) 🐍 Información del Entorno Virtual${NC}"
+    echo -e "${YELLOW}E) 🔑 Forma de Conexión${NC}"
     echo -e "${BLUE}A) 📁 Crear Nuevo Proyecto (SQL)${NC}"
     echo -e "${BLUE}B) 🔧 Crear Nuevo Proyecto Template${NC}"
     echo -e "${BLUE}C) 🗄️  Listar Ambientes BD${NC}"
@@ -1184,7 +1355,7 @@ show_menu() {
     
     # Leer selección del usuario
     while true; do
-        read -p "Seleccione una opción (0-${#projects[@]} o A, B, D, R, P): " choice
+        read -p "Seleccione una opción (0-${#projects[@]} o A, B, C, D, E, R, P): " choice
 
         # Si es número, procesar como número
         if [[ "$choice" =~ ^[0-9]+$ ]]; then
@@ -1209,7 +1380,7 @@ show_menu() {
                 show_project_menu "$selected_project" "$plan_param" "$project_description"
                 return
             else
-                show_error "Opción inválida. Por favor seleccione un número entre 0 y ${#projects[@]} o A, B, D, R, P."
+                show_error "Opción inválida. Por favor seleccione un número entre 0 y ${#projects[@]} o A, B, D, E, R, P."
             fi
         elif [[ "$choice" =~ ^[Aa]$ ]]; then
             # Crear nuevo proyecto SQL
@@ -1228,6 +1399,11 @@ show_menu() {
             # Mostrar información del entorno virtual
             show_venv_info
             return
+        elif [[ "$choice" =~ ^[Ee]$ ]]; then
+            # Elegir forma de conexión (MFA)
+            select_auth_mode
+            show_menu
+            return
         elif [[ "$choice" =~ ^[Rr]$ ]]; then
             # Recargar menú
             show_menu
@@ -1237,7 +1413,7 @@ show_menu() {
             delete_all_projects
             return
         else
-            show_error "Por favor ingrese un número válido o una letra (A, B, C, D, R, P)."
+            show_error "Por favor ingrese un número válido o una letra (A, B, C, D, E, R, P)."
         fi
     done
 }
