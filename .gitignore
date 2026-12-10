@@ -152,6 +152,7 @@ test_*.py
 !test_datetimeoffset.py
 !test_multiplatform.py
 !test_mfa_auth.py
+!test_driver_path.py
 test_detection.py
 test_auto_detection.sql
 

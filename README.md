@@ -47,8 +47,9 @@ powershell -ExecutionPolicy Bypass -File setup-portable.ps1 -DriverMsi .\msodbcs
 ```
 
 Esto descarga Python 3.12 portable + pip, instala `requirements.txt` y
-registra el driver ODBC 18 **por usuario** (HKCU, sin elevación). El MSI x64
-se baja de la [página oficial del driver](https://learn.microsoft.com/sql/connect/odbc/download-odbc-driver-for-sql-server)
+extrae el driver ODBC 18 para usarlo por **ruta directa** (sin registro ni
+elevación; el propio script verifica que el Driver Manager la acepta). El MSI
+x64 se baja de la [página oficial del driver](https://learn.microsoft.com/sql/connect/odbc/download-odbc-driver-for-sql-server)
 y se pone junto al script (o se pasa `-DriverMsiUrl`). Si el driver 18 ya
 existe en el equipo usa `-SkipDriver`.
 

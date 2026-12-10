@@ -41,6 +41,14 @@ if ($Python -eq $PortablePython) {
     $env:PYTHONNOUSERSITE = '1'
 }
 
+# Driver portable por ruta directa (lo deja setup-portable.ps1 en
+# portable\driver-path.txt tras verificarlo; no requiere registro).
+$DriverPathFile = Join-Path $RepoRoot 'portable\driver-path.txt'
+if (-not $env:SQL_ODBC_DRIVER -and (Test-Path $DriverPathFile)) {
+    $dp = ((Get-Content $DriverPathFile -TotalCount 1) -join '').Trim()
+    if ($dp -and (Test-Path $dp)) { $env:SQL_ODBC_DRIVER = $dp }
+}
+
 $AuthFile = Join-Path $RepoRoot '.env.auth'
 function Load-PortableAuth {
     if (-not (Test-Path $AuthFile)) { return }

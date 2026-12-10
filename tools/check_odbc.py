@@ -86,6 +86,10 @@ def main():
         warn("pyodbc no ve ningun driver ODBC instalado.")
 
     esperado = os.environ.get("SQL_ODBC_DRIVER", EXPECTED_DEFAULT)
+    if os.path.isfile(esperado):
+        ok(f"Driver por ruta directa: {esperado}")
+        info("pyodbc no lo lista (no registrado); la conexion lo carga por path.")
+        return 0
     if esperado in drivers:
         ok(f"Driver esperado encontrado: {esperado}")
         return 0

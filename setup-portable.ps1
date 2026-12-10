@@ -114,8 +114,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Fallo la actualización de pip.' }
 if ($LASTEXITCODE -ne 0) { throw 'Fallo la instalación de requirements.txt.' }
 Write-Host 'Dependencias listas en el python portable.' -ForegroundColor Green
 
-# ---------- 3. Driver ODBC 18 por usuario (HKCU, sin admin) ----------
-Write-Step '3/4 Driver ODBC 18 (registro por usuario)'
+# ---------- 3. Driver ODBC 18 por ruta directa (sin registro, sin admin) ----------
+Write-Step '3/4 Driver ODBC 18 (ruta directa, sin registro)'
 
 function Test-SystemDriver {
     $out = & $PortablePython -c "import pyodbc; print('\n'.join(pyodbc.drivers()))" 2>$null
@@ -170,7 +170,7 @@ function Find-DriverDll($root) {
 
 if ($SkipDriver -or (Test-SystemDriver)) {
     if ($SkipDriver) { Write-Host 'Driver omitido por -SkipDriver.' -ForegroundColor Yellow }
-    else { Write-Host "Driver '$DriverName' ya visible, no se toca el registro." -ForegroundColor Green }
+    else { Write-Host "Driver '$DriverName' ya visible, no se toca nada." -ForegroundColor Green }
 } else {
     $msi = Resolve-DriverMsi
     if (-not $msi) {
@@ -199,20 +199,25 @@ if ($SkipDriver -or (Test-SystemDriver)) {
     }
     Write-Host "Driver utilizable: $dll" -ForegroundColor Green
 
-    # Registro POR USUARIO: el Driver Manager también consulta HKCU.
-    $driversKey = 'HKCU:\SOFTWARE\ODBC\ODBCINST.INI\ODBC Drivers'
-    $drvKey = "HKCU:\SOFTWARE\ODBC\ODBCINST.INI\$DriverName"
-    New-Item -Path $driversKey -Force | Out-Null
-    New-Item -Path $drvKey -Force | Out-Null
-    New-ItemProperty -Path $driversKey -Name $DriverName -Value 'Installed' -PropertyType String -Force | Out-Null
-    New-ItemProperty -Path $drvKey -Name 'Driver' -Value $dll -PropertyType String -Force | Out-Null
-    New-ItemProperty -Path $drvKey -Name 'Setup' -Value $dll -PropertyType String -Force | Out-Null
-    Write-Host "Driver registrado por usuario (HKCU): $DriverName" -ForegroundColor Green
-
-    if (-not (Test-SystemDriver)) {
-        throw "El driver se registró pero pyodbc no lo lista. En este equipo HKCU no alcanza: pide instalar el driver 18 con admin (una vez) y repite con -SkipDriver."
+    # El Driver Manager de Windows solo lee drivers de HKLM (el registro
+    # HKCU no alcanza): en vez de registrar, se usa la ruta directa del DLL
+    # vía SQL_ODBC_DRIVER. Se prueba contra un servidor inexistente: si el
+    # error es de red/login (no IM002), la ruta es aceptada.
+    $esc = $dll.Replace('\', '\\')
+    $prevPref = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $probe = & $PortablePython -c "import pyodbc; pyodbc.connect('DRIVER={$esc};SERVER=127.0.0.1;DATABASE=x;TrustServerCertificate=Yes;', timeout=5)" 2>&1 | Out-String
+    } finally {
+        $ErrorActionPreference = $prevPref
     }
-    Write-Host "Verificado: pyodbc lista '$DriverName'." -ForegroundColor Green
+    if ($probe -match 'IM002') {
+        throw 'El Driver Manager no acepta la ruta directa (IM002). Pide instalar el driver 18 con admin (una vez) y repite con -SkipDriver.'
+    }
+    $DriverPathFile = Join-Path $PortableRoot 'driver-path.txt'
+    Set-Content -Path $DriverPathFile -Value $dll -Encoding Ascii -NoNewline
+    Write-Host "Verificado: DRIVER por ruta directa aceptado. Guardado en driver-path.txt" -ForegroundColor Green
+    Write-Host 'Sin toques al registro: el launcher exporta SQL_ODBC_DRIVER solo.' -ForegroundColor Green
 }
 
 if (-not $SkipVCRedistCheck -and -not (Test-VCRuntime)) {
