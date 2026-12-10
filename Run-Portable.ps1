@@ -29,6 +29,18 @@ $env:PATH = "$PortableScripts;$([IO.Path]::GetDirectoryName($PortablePython));$e
 $env:PYTHONNOUSERSITE = '1'
 Write-Host '[Run-Portable] PATH preparado con el python portable.' -ForegroundColor DarkGray
 
+# TLS corporativo (proxies con CA propia): sin esto el MFA falla con
+# CERTIFICATE_VERIFY_FAILED. Viene en requirements.txt; si el portable es
+# anterior, avisar en vez de dejar un error críptico en el login.
+$tlsOk = $false
+try {
+    & $PortablePython -c "import pip_system_certs" 2>$null
+    $tlsOk = ($LASTEXITCODE -eq 0)
+} catch { $tlsOk = $false }
+if (-not $tlsOk) {
+    Write-Host '[Run-Portable] Falta pip-system-certs: repite setup-portable.ps1 o corre .\portable\python\python.exe -m pip install pip-system-certs' -ForegroundColor Yellow
+}
+
 # Driver portable verificado por setup-portable.ps1 (ruta directa o nombre
 # registrado en el equipo). La variable manda sobre cualquier default.
 $DriverPathFile = Join-Path $RepoRoot 'portable\driver-path.txt'
