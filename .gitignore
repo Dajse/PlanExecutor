@@ -130,9 +130,9 @@ dmypy.json
 # Ignore the workfolder where the repository will be cloned
 workfolder/
 
-# Ignore workspace folder
+# Workspace: contenido fuera del repo (ver bloque esqueleto más abajo).
 .vscode/
-workspace/
+workspace/**
 History/
 myenv3.12/
 myenv/
@@ -173,5 +173,11 @@ connection_strings.txt
 **/Resultv1/
 **/Ejecuciones/
 **/Result/
+
+# Esqueleto de workspace/: solo directorios y .gitkeep (sin contenido).
+# Va al final para imponerse a las exclusiones de Result/ de arriba.
+!workspace/**/
+!workspace/**/Result/
+!workspace/**/.gitkeep
 
 Examples/
