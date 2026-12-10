@@ -110,7 +110,7 @@ if (-not $pipOk) {
 }
 & $PortablePython -m pip install --upgrade pip
 if ($LASTEXITCODE -ne 0) { throw 'Fallo la actualización de pip.' }
-& $PortablePython -m pip install -r (Join-Path $RepoRoot 'requirements.txt')
+& $PortablePython -m pip install --no-warn-script-location -r (Join-Path $RepoRoot 'requirements.txt')
 if ($LASTEXITCODE -ne 0) { throw 'Fallo la instalación de requirements.txt.' }
 Write-Host 'Dependencias listas en el python portable.' -ForegroundColor Green
 
@@ -163,12 +163,12 @@ if ($SkipDriver -or (Test-SystemDriver)) {
     $msi = Resolve-DriverMsi
     if (-not $msi) {
         Write-Host ''
-        Write-Host 'No hay driver ODBC 18 visible y no se encontró su MSI.' -ForegroundColor Yellow
-        Write-Host "  1. Descárgalo de: $OfficialDriverPage" -ForegroundColor Yellow
-        Write-Host "     (botón 'Download ODBC Driver 18 for SQL Server (x64)', archivo msodbcsql.msi)" -ForegroundColor Yellow
+        Write-Host 'No hay driver ODBC 18 visible y no se encontro su MSI.' -ForegroundColor Yellow
+        Write-Host "  1. Descargalo de: $OfficialDriverPage" -ForegroundColor Yellow
+        Write-Host "     (boton 'Download ODBC Driver 18 for SQL Server (x64)', archivo msodbcsql.msi)" -ForegroundColor Yellow
         Write-Host '  2. Pon el .msi junto a este script y repite, o pasa -DriverMsi .\msodbcsql.msi' -ForegroundColor Yellow
         Write-Host '     (o -DriverMsiUrl <url-directa> para automatizar).' -ForegroundColor Yellow
-        Write-Host '  3. O repite con -SkipDriver si un admin ya instaló el driver 18.' -ForegroundColor Yellow
+        Write-Host '  3. O repite con -SkipDriver si un admin ya instalo el driver 18.' -ForegroundColor Yellow
         throw 'Falta el MSI del driver ODBC 18.'
     }
     Write-Host "Extrayendo MSI (msiexec /a, sin elevación): $msi" -ForegroundColor Yellow
