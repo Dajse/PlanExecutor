@@ -50,8 +50,10 @@ Esto descarga Python 3.12 portable + pip, instala `requirements.txt` y
 extrae el driver ODBC 18 para usarlo por **ruta directa** (sin registro ni
 elevación; el propio script verifica que el Driver Manager la acepta). El MSI
 x64 se baja de la [página oficial del driver](https://learn.microsoft.com/sql/connect/odbc/download-odbc-driver-for-sql-server)
-y se pone junto al script (o se pasa `-DriverMsiUrl`). Si el driver 18 ya
-existe en el equipo usa `-SkipDriver`.
+y se pone junto al script (o se pasa `-DriverMsiUrl`). Si el equipo ya trae
+driver 18/17/13 registrado se usa ese sin más; si no hay ninguno, el driver
+18 se instala con admin **una sola vez** y después todo sigue sin admin
+con `-SkipDriver`.
 
 **2. Usar (todos los días):**
 

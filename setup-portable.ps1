@@ -117,9 +117,18 @@ Write-Host 'Dependencias listas en el python portable.' -ForegroundColor Green
 # ---------- 3. Driver ODBC 18 por ruta directa (sin registro, sin admin) ----------
 Write-Step '3/4 Driver ODBC 18 (ruta directa, sin registro)'
 
-function Test-SystemDriver {
+function Get-VisibleDrivers {
     $out = & $PortablePython -c "import pyodbc; print('\n'.join(pyodbc.drivers()))" 2>$null
-    return ($LASTEXITCODE -eq 0 -and $out -contains $DriverName)
+    if ($LASTEXITCODE -ne 0) { return @() }
+    return @($out)
+}
+
+# Si no hay driver 18, se acepta lo que el equipo ya traiga registrado
+# (no requiere admin porque ya está instalado a nivel máquina).
+$DriverFallbacks = @('ODBC Driver 17 for SQL Server', 'ODBC Driver 13 for SQL Server', 'SQL Server')
+
+function Test-SystemDriver {
+    return ((Get-VisibleDrivers) -contains $DriverName)
 }
 
 function Test-VCRuntime {
@@ -168,14 +177,24 @@ function Find-DriverDll($root) {
     return $null
 }
 
-if ($SkipDriver -or (Test-SystemDriver)) {
-    if ($SkipDriver) { Write-Host 'Driver omitido por -SkipDriver.' -ForegroundColor Yellow }
-    else { Write-Host "Driver '$DriverName' ya visible, no se toca nada." -ForegroundColor Green }
+if ($SkipDriver) {
+    Write-Host 'Driver omitido por -SkipDriver.' -ForegroundColor Yellow
 } else {
+    $visible = Get-VisibleDrivers
+    if ($visible -contains $DriverName) {
+        Write-Host "Driver '$DriverName' ya visible, no se toca nada." -ForegroundColor Green
+    } else {
+        $fb = @($DriverFallbacks | Where-Object { $visible -contains $_ }) | Select-Object -First 1
+        if ($fb) {
+            Set-Content -Path (Join-Path $PortableRoot 'driver-path.txt') -Value $fb -Encoding Ascii -NoNewline
+            Write-Host "Sin driver 18, pero el equipo trae '$fb': se usará ese (ya instalado, sin admin)." -ForegroundColor Green
+        }
+    }
+    if (-not (Test-Path (Join-Path $PortableRoot 'driver-path.txt')) -and -not ($visible -contains $DriverName)) {
     $msi = Resolve-DriverMsi
     if (-not $msi) {
         Write-Host ''
-        Write-Host 'No hay driver ODBC 18 visible y no se encontro su MSI.' -ForegroundColor Yellow
+        Write-Host 'No hay driver 18/17/13 registrado y no se encontro el MSI.' -ForegroundColor Yellow
         Write-Host "  1. Descargalo de: $OfficialDriverPage" -ForegroundColor Yellow
         Write-Host "     (boton 'Download ODBC Driver 18 for SQL Server (x64)', archivo msodbcsql.msi)" -ForegroundColor Yellow
         Write-Host '  2. Pon el .msi junto a este script y repite, o pasa -DriverMsi .\msodbcsql.msi' -ForegroundColor Yellow
@@ -212,12 +231,13 @@ if ($SkipDriver -or (Test-SystemDriver)) {
         $ErrorActionPreference = $prevPref
     }
     if ($probe -match 'IM002') {
-        throw 'El Driver Manager no acepta la ruta directa (IM002). Pide instalar el driver 18 con admin (una vez) y repite con -SkipDriver.'
+        throw 'El Driver Manager no acepta la ruta directa (IM002) y no hay ningun driver registrado. Pide instalar el driver 18 con admin (una vez) y repite con -SkipDriver.'
     }
     $DriverPathFile = Join-Path $PortableRoot 'driver-path.txt'
     Set-Content -Path $DriverPathFile -Value $dll -Encoding Ascii -NoNewline
     Write-Host "Verificado: DRIVER por ruta directa aceptado. Guardado en driver-path.txt" -ForegroundColor Green
     Write-Host 'Sin toques al registro: el launcher exporta SQL_ODBC_DRIVER solo.' -ForegroundColor Green
+    }
 }
 
 if (-not $SkipVCRedistCheck -and -not (Test-VCRuntime)) {
