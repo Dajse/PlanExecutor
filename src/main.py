@@ -25,6 +25,7 @@ try:
         build_shell_command,
         format_command_for_log,
         other_pids,
+        ensure_utf8_stdio,
     )
 except ImportError:  # ejecutado como src/main.py desde la raíz
     from src.platform_compat import (
