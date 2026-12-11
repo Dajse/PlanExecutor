@@ -37,6 +37,9 @@ function New-Venv($exe, $extraArg, $dir) {
     return $LASTEXITCODE
 }
 
+$env:PYTHONUTF8 = '1'
+$env:PYTHONIOENCODING = 'utf-8'
+
 $py = Find-Python
 if (-not $py) {
     Write-Host 'No se encontro Python 3. Descargalo de https://www.python.org/downloads/ (marca "Add python.exe to PATH").' -ForegroundColor Red

@@ -29,16 +29,27 @@ $env:PATH = "$PortableScripts;$([IO.Path]::GetDirectoryName($PortablePython));$e
 $env:PYTHONNOUSERSITE = '1'
 Write-Host '[Run-Portable] PATH preparado con el python portable.' -ForegroundColor DarkGray
 
-# TLS corporativo (proxies con CA propia): sin esto el MFA falla con
-# CERTIFICATE_VERIFY_FAILED. Viene en requirements.txt; si el portable es
-# anterior, avisar en vez de dejar un error críptico en el login.
-$tlsOk = $false
+# TLS corporativo (proxies con CA propia): verificar que Azure pueda alcanzar
+# Microsoft, no solo que el paquete esté instalado.
 try {
-    & $PortablePython -c "import pip_system_certs" 2>$null
-    $tlsOk = ($LASTEXITCODE -eq 0)
-} catch { $tlsOk = $false }
-if (-not $tlsOk) {
-    Write-Host '[Run-Portable] Falta pip-system-certs: repite setup-portable.ps1 o corre .\portable\python\python.exe -m pip install pip-system-certs' -ForegroundColor Yellow
+    & $PortablePython -c "import pip_system_certs, requests; r=requests.get('https://login.microsoftonline.com/common/v2.0/.well-known/openid-configuration', timeout=20); r.raise_for_status(); print('TLS corporativo OK')"
+    if ($LASTEXITCODE -ne 0) { throw 'La prueba HTTPS falló' }
+} catch {
+    Write-Host '[Run-Portable] No se pudo validar TLS corporativo hacia Microsoft.' -ForegroundColor Yellow
+    Write-Host '  Instala pip-system-certs y repite: .\setup-portable.ps1' -ForegroundColor Yellow
+}
+
+# El menú Bash activa myenv3.12. Validarlo explícitamente evita que el
+# certificado funcione solo en el launcher pero falle dentro de MFA.
+$VenvPython = Join-Path $RepoRoot 'myenv3.12\Scripts\python.exe'
+if (Test-Path $VenvPython) {
+    try {
+        & $VenvPython -c "import pip_system_certs, requests; r=requests.get('https://login.microsoftonline.com/common/v2.0/.well-known/openid-configuration', timeout=20); r.raise_for_status(); print('TLS corporativo myenv OK')"
+        if ($LASTEXITCODE -ne 0) { throw 'La prueba HTTPS de myenv falló' }
+    } catch {
+        Write-Host '[Run-Portable] myenv3.12 no tiene TLS corporativo válido.' -ForegroundColor Yellow
+        Write-Host '  Ejecuta: .\myenv3.12\Scripts\python.exe -m pip install pip-system-certs' -ForegroundColor Yellow
+    }
 }
 
 # Driver portable verificado por setup-portable.ps1 (ruta directa o nombre
@@ -53,6 +64,14 @@ function Set-PortableDriver {
 }
 Set-PortableDriver
 if ($env:SQL_ODBC_DRIVER) { Write-Host "[Run-Portable] SQL_ODBC_DRIVER=$env:SQL_ODBC_DRIVER" -ForegroundColor DarkGray }
+
+# Azure CLI / AzureCliCredential: reutilizar el mismo bundle corporativo
+# que demuestra a login.microsoftonline.com como confiable.
+$AzureCliCabundle = Join-Path $env:ProgramData 'AzureCLI\ca-bundle-corporate.pem'
+if ((Test-Path $AzureCliCabundle) -and -not $env:REQUESTS_CA_BUNDLE) {
+    $env:REQUESTS_CA_BUNDLE = $AzureCliCabundle
+    Write-Host '[Run-Portable] REQUESTS_CA_BUNDLE configurado para Azure CLI.' -ForegroundColor DarkGray
+}
 
 # El menú normal es bash: buscar Git for Windows (PATH o rutas típicas).
 $bash = $null

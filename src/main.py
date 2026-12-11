@@ -33,7 +33,11 @@ except ImportError:  # ejecutado como src/main.py desde la raíz
         build_shell_command,
         format_command_for_log,
         other_pids,
+        ensure_utf8_stdio,
     )
+
+# Consola Windows (cp1252) + logs con emoji = UnicodeEncodeError: UTF-8 aquí.
+ensure_utf8_stdio()
 
 workspace = ""
 interactive_mode = True  # Variable para controlar si se pide confirmación

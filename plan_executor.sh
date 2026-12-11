@@ -183,6 +183,9 @@ select_auth_mode() {
     done
 }
 
+# Consola Windows (cp1252) + logs con emoji: UTF-8 en el python hijo.
+export PYTHONUTF8=1 PYTHONIOENCODING=utf-8
+
 # Recuerda el último login (modo + tenant) entre sesiones
 load_auth_config
 

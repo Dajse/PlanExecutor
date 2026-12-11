@@ -142,6 +142,10 @@ Docs/                        # documentación de implementación
   `python tools/diagnose_connect.py [servidor] [base]`.
 - `28000 / Login failed`: token Entra inválido o sin acceso; revisa
   `az account show` y los permisos sobre la base.
+- `CERTIFICATE_VERIFY_FAILED` tras un proxy corporativo: el Python usa el
+  almacén del SO vía `pip-system-certs` (ya en `requirements.txt`). Para la
+  propia Azure CLI, exporta tu bundle corporativo con
+  `REQUESTS_CA_BUNDLE=<ruta>\ca-bundle-corporate.pem`.
 
 ## Licencia
 

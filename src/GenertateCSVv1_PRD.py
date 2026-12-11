@@ -16,6 +16,25 @@ try:
 except ImportError:  # ejecutado como src/GenertateCSVv1_PRD.py desde la raíz
     from src.ssl_preload import ensure_driver_ssl
 
+# Consola Windows (cp1252) + logs con emoji = UnicodeEncodeError: UTF-8 aquí
+# (protege también a tools/diagnose_connect.py, que importa este módulo).
+try:
+    from platform_compat import ensure_utf8_stdio as _ensure_utf8_stdio
+except ImportError:
+    from src.platform_compat import ensure_utf8_stdio as _ensure_utf8_stdio
+_ensure_utf8_stdio()
+
+# TLS corporativo (proxies con CA propia): usar el almacén del SO para que
+# azure-identity/MSAL no rechacen el certificado interceptado. El `import`
+# solo no basta (el __init__ viene vacío; lo que inyecta es el .pth al
+# arrancar), así que se fuerza la inyección aquí. No-op si el paquete no
+# está instalado; la verificación sigue activada en todos los casos.
+try:
+    from pip_system_certs.wrapt_requests import inject_truststore as _inject_truststore
+    _inject_truststore()
+except Exception:  # noqa: BLE001 - entorno sin el paquete: sigue con certifi
+    pass
+
 import traceback
 
 # Variable global para controlar mensajes debug

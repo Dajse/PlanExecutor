@@ -91,3 +91,25 @@ def other_pids(pids, current_pid):
     """Filtra el PID propio de una lista de PIDs (todo a string)."""
     current = str(current_pid).strip()
     return [p for p in (str(p).strip() for p in pids) if p and p != current]
+
+
+def ensure_utf8_stdio():
+    """Fuerza stdout/stderr a UTF-8 con errors='replace' (best-effort).
+
+    En consolas Windows con codepage cp1252, los logs con emoji (✅⚠️🔑)
+    tumban logging.emit con UnicodeEncodeError. Reconfigurar aquí protege
+    cualquier invocación, con o sin launchers (que además exportan
+    PYTHONUTF8=1 / PYTHONIOENCODING=utf-8). Devuelve True siempre.
+    """
+    for _stream_name in ("stdout", "stderr"):
+        try:
+            _stream = getattr(sys, _stream_name, None)
+            _reconfigure = getattr(_stream, "reconfigure", None)
+            if _reconfigure is None:
+                continue
+            _enc = (getattr(_stream, "encoding", "") or "").lower().replace("-", "")
+            if _enc != "utf8":
+                _reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+    return True

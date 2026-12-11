@@ -78,5 +78,57 @@ class TestOtherPids(unittest.TestCase):
         self.assertEqual(pc.other_pids(["10", "20", "", "  ", 20], 20), ["10"])
 
 
+class TestEnsureUtf8Stdio(unittest.TestCase):
+    def test_no_falla_y_devuelve_true(self):
+        self.assertTrue(pc.ensure_utf8_stdio())
+
+    def test_consola_cp1252_strict_reporta_unicode_error(self):
+        """Reproduce el fallo del usuario: consola cp1252/strict (Windows)
+        + log con emoji => el handler reporta UnicodeEncodeError
+        (emit() lo traga y lo vuelca a stderr; ver su traceback)."""
+        import io
+        import logging
+        from contextlib import redirect_stderr
+        stream = io.TextIOWrapper(io.BytesIO(), encoding='cp1252', errors='strict')
+        handler = logging.StreamHandler(stream)
+        logger = logging.getLogger('test.cp1252.%s' % id(self))
+        logger.setLevel(logging.INFO)
+        logger.propagate = False
+        logger.addHandler(handler)
+        try:
+            err = io.StringIO()
+            with redirect_stderr(err):
+                logger.info('✅ Conexión creada')
+            self.assertIn('UnicodeEncodeError', err.getvalue())
+        finally:
+            logger.removeHandler(handler)
+            stream.detach()
+
+    def test_fix_deja_stderr_utf8_y_emoji_pasa(self):
+        """Postcondición del fix en subproceso real: tras ensure_utf8_stdio(),
+        stderr es UTF-8 y el log con emoji sale sin excepciones."""
+        import subprocess
+        env = dict(os.environ)
+        env.pop('PYTHONUTF8', None)
+        env['PYTHONIOENCODING'] = 'cp1252'
+        src = os.path.normpath(os.path.join(os.path.dirname(__file__), '..', 'src'))
+        code = (
+            "import sys; sys.path.insert(0, %r); "
+            "import platform_compat; platform_compat.ensure_utf8_stdio(); "
+            "assert sys.stderr.encoding.lower().replace('-', '') == 'utf8', sys.stderr.encoding; "
+            "import logging; "
+            "logging.basicConfig(stream=sys.stderr, force=True, level=logging.INFO); "
+            "logging.getLogger().info('✅ Conexión creada'); "
+            "print('LISTO')"
+        ) % src
+        proc = subprocess.run(
+            [sys.executable, '-c', code],
+            capture_output=True, env=env, timeout=60,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr.decode('utf-8', 'replace'))
+        self.assertIn('✅ Conexión creada'.encode('utf-8'), proc.stderr)
+        self.assertIn(b'LISTO', proc.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()
