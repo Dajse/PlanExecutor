@@ -736,20 +736,30 @@ def _process_select_export(rows, column_names, sql_file, query, file_out_name, r
     logging.info(f"({len(rows)}row(s) affected)")
 
     if not file_out_name:
+        base = ''.join(os.path.basename(sql_file).split('.')[:-1])
         if 'FROM' in query.upper():
             from_parts = query.upper().split('FROM')
             if len(from_parts) > 1 and len(from_parts[1].split()) > 0:
-                file_out_name = ''.join(os.path.basename(sql_file).split('.')[:-1]) + "-" + from_parts[1].split()[0]
+                file_out_name = base + "-" + from_parts[1].split()[0]
             else:
-                file_out_name = ''.join(os.path.basename(sql_file).split('.')[:-1]) + "-query"
+                file_out_name = base + "-query"
         else:
             # Comandos EXEC/EXECUTE/SP_*/XP_*/DBCC no tienen FROM pero sí retornan
             # resultados (ej: EXEC sp_helpindex 'tabla'). Derivar nombre en vez de fallar.
             exec_name = _derive_exec_output_name(query)
             if exec_name:
-                file_out_name = ''.join(os.path.basename(sql_file).split('.')[:-1]) + "-" + exec_name
+                file_out_name = base + "-" + exec_name
             else:
-                raise ValueError("La consulta SQL no contiene la palabra 'FROM', debe especificar un nombre para el archivo de salida. Lo puede hacer con un comentario en el sql antes de la consulta '--Nombre:MiArchivo'")
+                # Un SELECT ya ejecutado con filas no debe morir por el nombre
+                # del archivo: default + aviso con evidencia (antes era FATAL y
+                # forzaba el loop de reintentos del menú). El '--Nombre:X'
+                # sigue disponible para fijarlo explícitamente.
+                file_out_name = base + "-query"
+                logging.warning(
+                    "⚠️ Sin FROM ni EXEC reconocible para derivar tabla; "
+                    f"se usa '{file_out_name}'. Query: {query[:120]!r}. "
+                    "Fije el nombre con '--Nombre:MiArchivo' antes de la consulta si lo necesita."
+                )
     
     # Crear DataFrame usando las columnas recuperadas
     df = pd.DataFrame.from_records(rows, columns=column_names)
