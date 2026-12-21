@@ -1496,7 +1496,7 @@ def handle_non_select_query(cursor, sql_file, file_out_name, execution_time, res
         first_word = query.strip().split()[0].upper()
         if first_word in ['UPDATE', 'INSERT', 'DELETE', 'MERGE']:
             operation_type = f"Operación {first_word}"
-        elif first_word == 'SELECT' and re.search(r'^\s*SELECT\b[\s\S]*?\bINTO\b\s+(?!@)', query, re.IGNORECASE):
+        elif first_word == 'SELECT' and _is_select_into(query):
             operation_type = "Operación SELECT INTO"
         elif first_word in ['CREATE', 'DROP', 'ALTER']:
             operation_type = f"DDL {first_word}"
@@ -2172,6 +2172,39 @@ def select_query(tipo_query_select, query):
     # Modo automático o sin especificar: analizar la consulta
     return auto_detect_query_type(query)
 
+_STATEMENT_STARTERS_RE = re.compile(
+    r'^\s*(INSERT|UPDATE|DELETE|MERGE|CREATE|DROP|ALTER|TRUNCATE|EXEC|EXECUTE|'
+    r'DECLARE|SET|USE|GRANT|REVOKE|DENY|BACKUP|RESTORE|BEGIN|COMMIT|ROLLBACK|'
+    r'IF|WHILE|WITH|SELECT|VALUES|GO)\b',
+    re.IGNORECASE,
+)
+
+
+def _is_select_into(statement):
+    """True solo si el INTO pertenece al SELECT inicial.
+
+    El chequeo anterior (SELECT ... INTO con . cruzando todo) veia el INTO
+    de un INSERT posterior cuando el SELECT no cerraba con punto y coma.
+    Se recorta al primer ';' o a la primera linea que inicie otra sentencia.
+    """
+    if not re.match(r'^\s*SELECT\b', statement, re.IGNORECASE):
+        return False
+    head = statement
+    semi = head.find(';')
+    if semi != -1:
+        head = head[:semi]
+    lines = head.splitlines()
+    if len(lines) > 1:
+        keep = [lines[0]]
+        for line in lines[1:]:
+            if _STATEMENT_STARTERS_RE.match(line):
+                break
+            keep.append(line)
+        head = '\n'.join(keep)
+    return bool(
+        re.search(r'^\s*SELECT\b[\s\S]*?\bINTO\b\s+(?!@)', head, re.IGNORECASE))
+
+
 def auto_detect_query_type(query):
     """
     Detecta automáticamente el tipo de consulta basándose en su contenido.
@@ -2207,7 +2240,7 @@ def auto_detect_query_type(query):
             for line in lines:
                 # Detectar inicio de nuevo statement por keywords principales
                 # Incluye los comandos del sistema que retornan resultados
-                if re.match(r'^\s*(SELECT|INSERT|UPDATE|DELETE|CREATE|DROP|ALTER|EXEC|EXECUTE|DECLARE|IF|WHILE|BEGIN|TRUNCATE|MERGE|BULK|GRANT|REVOKE|DENY|BACKUP|RESTORE|USE|SET|SP_|XP_|DBCC)\b', line, re.IGNORECASE):
+                if re.match(r'^\s*(SELECT|WITH|INSERT|UPDATE|DELETE|CREATE|DROP|ALTER|EXEC|EXECUTE|DECLARE|IF|WHILE|BEGIN|TRUNCATE|MERGE|BULK|GRANT|REVOKE|DENY|BACKUP|RESTORE|USE|SET|SP_\w+|XP_\w+|DBCC)\b', line, re.IGNORECASE):
                     if current_statement:
                         statements.append('\n'.join(current_statement))
                         current_statement = []
@@ -2277,7 +2310,7 @@ def auto_detect_query_type(query):
 
         # SELECT ... INTO crea tabla (o #temp) y normalmente no retorna resultset exportable.
         # Debe tratarse como non_select para evitar validaciones de cursor.description.
-        if re.match(r'^\s*SELECT\b[\s\S]*?\bINTO\b\s+(?!@)', statement, re.IGNORECASE):
+        if _is_select_into(statement):
             non_select_count += 1
             if DEBUG_MODE:
                 print(f"DEBUG: Statement {i+1} - SELECT INTO detectado (NON_SELECT)")
