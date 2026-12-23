@@ -1,3 +1,8 @@
+#!/bin/bash
+# Archiva el proyecto en un ZIP dentro de History/.
+# Portable: macOS, Linux y Windows (Git Bash).
+# Usa `zip` si existe; si no, comprime con python (disponible en el
+# entorno portable y normalmente en macOS/Linux).
 
 fecha=$(date +"%Y%m%d")
 nombre="${fecha}_TK"
@@ -30,14 +35,77 @@ echo "Nombre del archivo ZIP: ${nombre}-Result.zip"
 echo "TK extraído: $tk"
 # Crear la carpeta History si no existe
 mkdir -p History
+zip_file="History/${nombre}-Result.zip"
 # Eliminar el archivo ZIP si ya existe
-if [ -f "History/${nombre}-Result.zip" ]; then
-    rm "History/${nombre}-Result.zip"
+if [ -f "$zip_file" ]; then
+    rm "$zip_file"
 fi
 
-# recibir el parametro del nombre del zip
-# zip -r "History/${nombre}-Result.zip" workspace Result -x "*.DS_Store" -x "__MACOSX" -x ".*/.*"
-zip -r "History/${nombre}-Result.zip" "$plan_folder" -x "*.DS_Store" -x "__MACOSX" -x ".*/.*"
+# Crear el ZIP excluyendo .DS_Store, __MACOSX y archivos/carpetas ocultas
+zip_ok=0
+if command -v zip >/dev/null 2>&1; then
+    if zip -r "$zip_file" "$plan_folder" -x "*.DS_Store" -x "__MACOSX" -x ".*/.*"; then
+        zip_ok=1
+    fi
+else
+    py_bin=""
+    if command -v python3 >/dev/null 2>&1; then
+        py_bin="python3"
+    elif command -v python >/dev/null 2>&1; then
+        py_bin="python"
+    fi
+    if [ -n "$py_bin" ]; then
+        if "$py_bin" - "$zip_file" "$plan_folder" <<'PYEOF'; then
+import os
+import sys
+import zipfile
+zip_path, src = sys.argv[1], sys.argv[2]
+skip_names = {'__MACOSX', '.DS_Store'}
+def excluded(rel):
+    for part in rel.replace(os.sep, '/').split('/'):
+        if part in skip_names or part.startswith('.'):
+            return True
+    return False
+base = os.path.dirname(src)
+with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as zf:
+    for root, dirs, files in os.walk(src):
+        dirs[:] = [d for d in dirs
+                   if not excluded(os.path.relpath(os.path.join(root, d), base))]
+        for f in files:
+            full = os.path.join(root, f)
+            arc = os.path.normpath(full).replace(os.sep, '/')
+            if excluded(os.path.relpath(full, base)):
+                continue
+            zf.write(full, arc)
+PYEOF
+            zip_ok=1
+        fi
+    fi
+fi
 
-# Verificar si el comando zip se ejecutó correctamente
-Open History
+# Verificar que el ZIP se creó correctamente
+if [ "$zip_ok" -ne 1 ] || [ ! -f "$zip_file" ]; then
+    echo "Error: no se pudo crear el archivo ZIP (no hay 'zip' ni python disponible, o falló la compresión)." >&2
+    exit 1
+fi
+
+echo "ZIP creado: $zip_file"
+
+# Abrir la carpeta History (best-effort portable; no afecta el resultado)
+case "$(uname -s)" in
+    Darwin)
+        open "$PWD/History" >/dev/null 2>&1 || true
+        ;;
+    MINGW*|MSYS*|CYGWIN*)
+        if command -v explorer >/dev/null 2>&1; then
+            explorer "History" >/dev/null 2>&1 || true
+        fi
+        ;;
+    *)
+        if command -v xdg-open >/dev/null 2>&1; then
+            xdg-open "History" >/dev/null 2>&1 || true
+        fi
+        ;;
+esac
+
+exit 0
