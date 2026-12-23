@@ -386,9 +386,11 @@ create_new_project_from_template() {
     mkdir -p "$WORKSPACE_DIR/$project_name"
     cp -R "$template_dir"/. "$WORKSPACE_DIR/$project_name/"
 
-    # Ajustar identificador de proyecto en el Plan
-    sed -i "" "s/VB-XXXX/$project_name/g" "$WORKSPACE_DIR/$project_name/Plan.yml"
-    sed -i "" "s/^TK:[[:space:]]*.*/TK: $project_name/" "$WORKSPACE_DIR/$project_name/Plan.yml"
+    # Ajustar identificador de proyecto en el Plan (portable GNU/BSD)
+    sed -i.bak "s|VB-XXXX|$project_name|g" "$WORKSPACE_DIR/$project_name/Plan.yml"
+    rm -f "$WORKSPACE_DIR/$project_name/Plan.yml.bak"
+    sed -i.bak "s|^TK:[[:space:]]*.*|TK: $project_name|" "$WORKSPACE_DIR/$project_name/Plan.yml"
+    rm -f "$WORKSPACE_DIR/$project_name/Plan.yml.bak"
 
     echo ""
     show_success "✓ Proyecto '$project_name' creado exitosamente"
@@ -895,8 +897,9 @@ crear_nuevo_proyecto_matrizaccesos() {
     cp Templates/accesos/*.sql "workspace/$proyecto_nombre/" 2>/dev/null || true
     cp Templates/accesos/Plan.yml "workspace/$proyecto_nombre/Plan.yml"
 
-    # Reemplazar el TK en el Plan.yml copiado
-    sed -i "" "s/^TK: .*/TK: $proyecto_nombre/" "workspace/$proyecto_nombre/Plan.yml"
+    # Reemplazar el TK en el Plan.yml copiado (portable GNU/BSD)
+    sed -i.bak "s|^TK: .*|TK: $proyecto_nombre|" "workspace/$proyecto_nombre/Plan.yml"
+    rm -f "workspace/$proyecto_nombre/Plan.yml.bak"
 
     echo ""
     echo -e "${GREEN}✓ Proyecto '$proyecto_nombre' creado exitosamente${NC}"
@@ -1053,10 +1056,13 @@ crear_nuevo_proyecto_grandaccess() {
     echo -e "${YELLOW}  BaseDatos extraída: '$basedatos'${NC}"
     echo ""
     
-    # Reemplazar valores en Plan.yml
-    sed -i "" "s/TK: VB-XXXX/TK: $proyecto_nombre/g" "workspace/$proyecto_nombre/Plan.yml"
-    sed -i "" "s/- Servidor:  server\.database\.windows\.net/- Servidor:  $servidor/g" "workspace/$proyecto_nombre/Plan.yml"
-    sed -i "" "s/- BaseDatos: database/- BaseDatos: $basedatos/g" "workspace/$proyecto_nombre/Plan.yml"
+    # Reemplazar valores en Plan.yml (portable GNU/BSD)
+    sed -i.bak "s|TK: VB-XXXX|TK: $proyecto_nombre|g" "workspace/$proyecto_nombre/Plan.yml"
+    rm -f "workspace/$proyecto_nombre/Plan.yml.bak"
+    sed -i.bak "s|- Servidor:  server\.database\.windows\.net|- Servidor:  $servidor|g" "workspace/$proyecto_nombre/Plan.yml"
+    rm -f "workspace/$proyecto_nombre/Plan.yml.bak"
+    sed -i.bak "s|- BaseDatos: database|- BaseDatos: $basedatos|g" "workspace/$proyecto_nombre/Plan.yml"
+    rm -f "workspace/$proyecto_nombre/Plan.yml.bak"
     
     echo ""
     echo -e "${GREEN}✓ Proyecto '$proyecto_nombre' creado exitosamente${NC}"

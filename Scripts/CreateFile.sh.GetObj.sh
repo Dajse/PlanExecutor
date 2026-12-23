@@ -36,7 +36,9 @@ if [ -f "$PLAN_ORIGEN" ]; then
   cp "$PLAN_ORIGEN" "$PLAN_DESTINO"
   echo "Plan copiado exitosamente."
   # Reemplazar dentro del archivo Plan.yml VB-XXXX por $CARPETA
-  sed -i '' "s/VB-XXXX/$CARPETA/g" "$PLAN_DESTINO"
+  # portable: -i.bak funciona en GNU (Linux/Git Bash) y BSD (macOS); luego se borra el .bak
+  sed -i.bak "s|VB-XXXX|$CARPETA|g" "$PLAN_DESTINO"
+  rm -f "$PLAN_DESTINO.bak"
   echo "Reemplazo de VB-XXXX por $CARPETA realizado en $PLAN_DESTINO."
 else
   echo "Error: No se encontró el archivo de plan en $PLAN_ORIGEN."
