@@ -49,11 +49,14 @@ if command -v zip >/dev/null 2>&1; then
     fi
 else
     py_bin=""
-    if command -v python3 >/dev/null 2>&1; then
-        py_bin="python3"
-    elif command -v python >/dev/null 2>&1; then
-        py_bin="python"
-    fi
+    # Se prueba que el intérprete funcione: en Windows el `python3` del PATH
+    # puede ser el acceso directo a Microsoft Store, que falla al ejecutarse.
+    for cand in python3 python; do
+        if command -v "$cand" >/dev/null 2>&1 && "$cand" -c "import zipfile" >/dev/null 2>&1; then
+            py_bin="$cand"
+            break
+        fi
+    done
     if [ -n "$py_bin" ]; then
         if "$py_bin" - "$zip_file" "$plan_folder" <<'PYEOF'; then
 import os
@@ -83,9 +86,30 @@ PYEOF
     fi
 fi
 
+# Respaldo con el compresor nativo de Windows (PowerShell/.NET),
+# para Git Bash sin `zip` y sin un python funcional.
+if [ "$zip_ok" -ne 1 ]; then
+    case "$(uname -s)" in
+        MINGW*|MSYS*|CYGWIN*)
+            ps_bin=""
+            if command -v powershell.exe >/dev/null 2>&1; then
+                ps_bin="powershell.exe"
+            elif command -v powershell >/dev/null 2>&1; then
+                ps_bin="powershell"
+            fi
+            if [ -n "$ps_bin" ]; then
+                if "$ps_bin" -NoProfile -NonInteractive -Command \
+                    "\$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.IO.Compression.FileSystem; \$base=(Get-Location).Path; \$z=[System.IO.Compression.ZipFile]::Open('$zip_file','Create'); try { Get-ChildItem -LiteralPath '$plan_folder' -Recurse -File -Force | ForEach-Object { \$rel=\$_.FullName.Substring(\$base.Length+1).Replace('\','/'); if (\$_.Name -ne '.DS_Store' -and \$rel -notmatch '(^|/)\.' -and \$_.FullName -notmatch '__MACOSX') { [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(\$z,\$_.FullName,\$rel) | Out-Null } } } finally { \$z.Dispose() }"; then
+                    zip_ok=1
+                fi
+            fi
+            ;;
+    esac
+fi
+
 # Verificar que el ZIP se creó correctamente
 if [ "$zip_ok" -ne 1 ] || [ ! -f "$zip_file" ]; then
-    echo "Error: no se pudo crear el archivo ZIP (no hay 'zip' ni python disponible, o falló la compresión)." >&2
+    echo "Error: no se pudo crear el archivo ZIP (sin zip, sin python funcional y sin PowerShell, o falló la compresión)." >&2
     exit 1
 fi
 
