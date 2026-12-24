@@ -141,7 +141,9 @@ test_connection_now() {
     echo ""
     echo -e "${CYAN}Probando conexión a $tc_server / $tc_db ...${NC}"
     echo -e "${YELLOW}(puede abrir el navegador si el modo requiere MFA)${NC}"
-    tc_out=$(PLANEXECUTOR_TEST_SERVER="$tc_server" PLANEXECUTOR_TEST_DB="$tc_db" python - <<'PYEOF' 2>&1
+    # Se muestra el progreso en vivo (tee) y se guarda copia para el detalle.
+    tc_tmp=$(mktemp "${TMPDIR:-/tmp}/planexec-testconn.XXXXXX")
+    PLANEXECUTOR_TEST_SERVER="$tc_server" PLANEXECUTOR_TEST_DB="$tc_db" python - <<'PYEOF' 2>&1 | tee "$tc_tmp"
 import os
 import sys
 import traceback
@@ -157,8 +159,9 @@ except Exception:
     traceback.print_exc()
     raise SystemExit(1)
 PYEOF
-    )
-    local rc=$?
+    local rc=${PIPESTATUS[0]}
+    tc_out=$(cat "$tc_tmp")
+    rm -f "$tc_tmp"
     if [ $rc -eq 0 ]; then
         echo ""
         echo -e "${GREEN}✅ Conexión exitosa a $tc_server / $tc_db${NC}"

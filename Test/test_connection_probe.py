@@ -64,6 +64,15 @@ class TestConnectionTests(unittest.TestCase):
                 executor.test_connection('srv', 'db')
         self.assertIn('sin sesion az', str(ctx.exception))
 
+    def test_az_cli_colgado_da_mensaje_claro(self):
+        import subprocess as _sp
+        with patch('shutil.which', return_value='/usr/bin/az'), \
+             patch('subprocess.run',
+                   side_effect=_sp.TimeoutExpired('az', 60)):
+            with self.assertRaises(Exception) as ctx:
+                executor._token_from_az_cli()
+        self.assertIn('60', str(ctx.exception))
+
     def test_cierra_la_conexion_tras_error_en_query(self):
         conn = _fake_conn(_fake_cursor())
         conn.cursor.return_value.execute.side_effect = Exception('query rota')

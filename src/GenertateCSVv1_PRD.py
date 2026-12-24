@@ -588,10 +588,13 @@ def _token_from_az_cli():
     if not az_path:
         raise Exception("No se encontró 'az' CLI. Instale Azure CLI y asegúrese de que esté en PATH.")
 
-    result = subprocess.run(
-        [az_path, 'account', 'get-access-token', '--resource', 'https://database.windows.net/'],
-        capture_output=True, text=True
-    )
+    try:
+        result = subprocess.run(
+            [az_path, 'account', 'get-access-token', '--resource', 'https://database.windows.net/'],
+            capture_output=True, text=True, timeout=60
+        )
+    except subprocess.TimeoutExpired:
+        raise Exception("az account get-access-token no respondió en 60 s (¿sesión de Azure CLI colgada? cierre sesión con `az logout` y repita `az login`).")
     if result.returncode != 0:
         raise Exception(f"az account get-access-token falló: {result.stderr.strip()}")
 
@@ -703,10 +706,13 @@ def test_connection(server, database, auth_mode=None, tenant_id=None, timeout=15
     Ante cualquier fallo (token, driver, red, login) relanza la excepción
     con el detalle original para mostrarlo al usuario.
     """
+    print("  [1/3] Obteniendo token de Azure...", flush=True)
     token = get_database_token(auth_mode=auth_mode, tenant_id=tenant_id)
+    print("  [2/3] Conectando a %s / %s ..." % (server, database), flush=True)
     conn_string, attrs_before = build_connection_string(server, database, token)
     conn = pyodbc.connect(conn_string, attrs_before=attrs_before, timeout=timeout)
     try:
+        print("  [3/3] Ejecutando SELECT @@VERSION y SELECT 'ok' ...", flush=True)
         cur = conn.cursor()
         cur.execute("SELECT @@VERSION")
         row = cur.fetchone()
