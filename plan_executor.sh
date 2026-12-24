@@ -121,6 +121,59 @@ PYEOF
     read -p "Presione Enter para continuar..."
 }
 
+# Punto 4 del menú Conexión: pide servidor y BD e intenta conectarse con el
+# mismo token/driver que las ejecuciones (SELECT @@VERSION + SELECT 'ok').
+test_connection_now() {
+    echo ""
+    read -p "Servidor (nombre corto o FQDN): " tc_server
+    read -p "Base de datos: " tc_db
+    tc_server=$(echo "$tc_server" | tr -d '[:space:]')
+    tc_db=$(echo "$tc_db" | tr -d '[:space:]')
+    if [ -z "$tc_server" ] || [ -z "$tc_db" ]; then
+        show_error "Servidor y base de datos son obligatorios."
+        echo ""
+        read -p "Presione Enter para continuar..."
+        return 1
+    fi
+    if [[ "$tc_server" != *.* ]]; then
+        tc_server="$tc_server.database.windows.net"
+    fi
+    echo ""
+    echo -e "${CYAN}Probando conexión a $tc_server / $tc_db ...${NC}"
+    echo -e "${YELLOW}(puede abrir el navegador si el modo requiere MFA)${NC}"
+    tc_out=$(PLANEXECUTOR_TEST_SERVER="$tc_server" PLANEXECUTOR_TEST_DB="$tc_db" python - <<'PYEOF' 2>&1
+import os
+import sys
+import traceback
+sys.path.insert(0, os.getcwd())
+sys.path.insert(0, os.path.join(os.getcwd(), 'src'))
+from GenertateCSVv1_PRD import test_connection
+try:
+    res = test_connection(os.environ['PLANEXECUTOR_TEST_SERVER'],
+                          os.environ['PLANEXECUTOR_TEST_DB'])
+    print("TEST_OK prueba=%s" % res['prueba'])
+    print("TEST_VERSION %s" % str(res['version']).splitlines()[0])
+except Exception:
+    traceback.print_exc()
+    raise SystemExit(1)
+PYEOF
+    )
+    local rc=$?
+    if [ $rc -eq 0 ]; then
+        echo ""
+        echo -e "${GREEN}✅ Conexión exitosa a $tc_server / $tc_db${NC}"
+        echo "$tc_out" | grep '^TEST_VERSION' | sed 's/^TEST_VERSION //'
+    else
+        echo ""
+        show_error "✗ Falló la conexión a $tc_server / $tc_db"
+        echo -e "${YELLOW}Detalle:${NC}"
+        echo "$tc_out"
+    fi
+    echo ""
+    read -p "Presione Enter para continuar..."
+    return $rc
+}
+
 # Submenú Conexión / Login estilo SSMS: modo, tenant e inicio de sesión.
 # Exporta PLANEXECUTOR_AUTH / PLANEXECUTOR_TENANT_ID para que los herede python.
 select_auth_mode() {
@@ -136,9 +189,10 @@ select_auth_mode() {
         echo -e "${GREEN}1) Modo de autenticación${NC}"
         echo -e "${GREEN}2) Tenant (Directorio)${NC}"
         echo -e "${GREEN}3) Iniciar sesión ahora${NC}"
+        echo -e "${GREEN}4) Probar conexión${NC}"
         echo -e "${CYAN}0) Volver${NC}"
         echo ""
-        read -p "$(echo -e ${CYAN}Seleccione una opción [0-3]: ${NC})" auth_opt
+        read -p "$(echo -e ${CYAN}Seleccione una opción [0-4]: ${NC})" auth_opt
         case "$auth_opt" in
             1)
                 echo ""
@@ -177,8 +231,11 @@ select_auth_mode() {
             3)
                 do_login_now
                 ;;
+            4)
+                test_connection_now
+                ;;
             0) echo ""; return 0 ;;
-            *) show_error "Opción inválida. Seleccione un número entre 0 y 3." ;;
+            *) show_error "Opción inválida. Seleccione un número entre 0 y 4." ;;
         esac
     done
 }

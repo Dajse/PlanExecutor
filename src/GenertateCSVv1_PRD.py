@@ -695,6 +695,30 @@ def build_connection_string(server, database, token):
     return conn_string, {1256: tokenstruct}  # 1256 is SQL_COPT_SS_ACCESS_TOKEN
 
 
+def test_connection(server, database, auth_mode=None, tenant_id=None, timeout=15):
+    """Prueba la conexión a Azure SQL con la misma cadena/token que las ejecuciones.
+
+    Conecta, ejecuta `SELECT @@VERSION` y `SELECT 'ok'`, y retorna
+    dict(server=..., database=..., version=..., prueba=...).
+    Ante cualquier fallo (token, driver, red, login) relanza la excepción
+    con el detalle original para mostrarlo al usuario.
+    """
+    token = get_database_token(auth_mode=auth_mode, tenant_id=tenant_id)
+    conn_string, attrs_before = build_connection_string(server, database, token)
+    conn = pyodbc.connect(conn_string, attrs_before=attrs_before, timeout=timeout)
+    try:
+        cur = conn.cursor()
+        cur.execute("SELECT @@VERSION")
+        row = cur.fetchone()
+        version = row[0] if row else "?"
+        cur.execute("SELECT 'ok'")
+        okrow = cur.fetchone()
+        prueba = okrow[0] if okrow else "?"
+    finally:
+        conn.close()
+    return {"server": server, "database": database, "version": version, "prueba": prueba}
+
+
 def _derive_exec_output_name(query):
     """
     Deriva un nombre de archivo para comandos EXEC/EXECUTE/SP_*/XP_*/DBCC que no

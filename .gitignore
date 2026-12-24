@@ -154,6 +154,7 @@ test_*.py
 !test_mfa_auth.py
 !test_driver_path.py
 !test_export_naming.py
+!test_connection_probe.py
 test_detection.py
 test_auto_detection.sql
 
